@@ -409,9 +409,9 @@ mpirun -np 2 -H gb10-1:1,gb10-2:1 \
 ### 設定
  
 和兩台相同，用 Sync 的 Cluster Assistant 一次加入三台即可。我們的經驗是三台一起建立，比先建兩台再加第三台單純。建好後在指定的 head node（我們用 GB10-3）上部署 Open WebUI，作為使用者入口。
- 
-<!-- 圖片待補：images/sync-cluster-3node.jpg（NVIDIA Sync 三台叢集畫面） -->
- 
+ 三台叢集背面接線
+![三台叢集背面接線](images/3node.jpg)
+
 ### PP=3 還是 TP=3
  
 三台我們用 PP=3 跑 Qwen3.5-397B（int4）。三台合計約 384 GB 記憶體，剛好放得下 397B 等級的模型。沒有用 TP=3，是因為 3 常常除不盡模型的 attention head 數（見第 0 章）。
@@ -437,10 +437,23 @@ mpirun -np 2 -H gb10-1:1,gb10-2:1 \
 ### 5.2 NVIDIA Sync 不支援 → 手動設定
  
 Sync 的 Cluster Assistant 在四台時要求接交換器，不支援四台直接對接。因此我們只用 Sync 管理裝置和 Tailscale，**叢集網路改為手動設定**：自己寫 netplan、自己設 SSH 免密碼、自己用 NCCL 驗證。
+
+在這個階段開始前，在Sync中解除了Cluster設定,為求一致順便改了MGMT IP.(如下所示例IP表格)
  
 ### 5.3 接線：折疊環
  
 機櫃由上到下放 GB10-1、GB10-2、GB10-3、GB10-4。如果照編號接成 1→2→3→4→1，最後一條線要從最下面拉到最上面。我們改用「折疊環」：環的順序是 **1 → 2 → 4 → 3 → 1**，每條線最多只跨兩格，而且原本三台時的線可以保留兩條。
+
+| 節點 | 角色 | MGMT（enP7s7） | P0：enp1s0f0np0 | P0：enP2p1s0f0np0 | P1：enp1s0f1np1 | P1：enP2p1s0f1np1 | P0 接到 | P1 接到 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| GB10-1 | worker | 192.168.101.101 | 10.100.12.1 | 10.101.12.1 | 10.100.13.1 | 10.101.13.1 | GB10-2（R1） | GB10-3（R4） |
+| GB10-2 | worker | 192.168.101.102 | 10.100.24.2 | 10.101.24.2 | 10.100.12.2 | 10.101.12.2 | GB10-4（R2） | GB10-1（R1） |
+| GB10-3 | head node | 192.168.101.103 | 10.100.13.3 | 10.101.13.3 | 10.100.34.3 | 10.101.34.3 | GB10-1（R4） | GB10-4（R3） |
+| GB10-4 | worker | 192.168.101.104 | 10.100.34.4 | 10.101.34.4 | 10.100.24.4 | 10.101.24.4 | GB10-3（R3） | GB10-2（R2） |
+
+- MGMT 子網皆為 /24，gateway 192.168.101.254，DNS 8.8.8.8。
+- QSFP 子網皆為 /24，不設 gateway 和 DNS，只用於節點之間互連，MTU 9000。
+- IP 規則：`10.100.<線路>.<節點>` 給第一個 PCIe 半邊，`10.101.<線路>.<節點>` 給第二個半邊；`<線路>` 是兩端節點編號，例如 `12` 就是 GB10-1 和 GB10-2 之間的線。
  
 | 線 | 兩端 | 子網 |
 | --- | --- | --- |
@@ -453,11 +466,10 @@ Sync 的 Cluster Assistant 在四台時要求接交換器，不支援四台直�
  
 背面實際接線（從三台升級時，R1、R4 沿用 A、C；R2 是把 B 在 GB10-3 那頭改插到 GB10-4；R3 是新增的線）：
  
-![四台背面接線](images/gb10-4node-wiring.png)
+![四台背面接線](images/4node.jpg)
  
 換成邏輯拓樸來看，就是一個正方形的環：
- 
- 
+# 基於某個偏好 四節點的頭是交給GB10-3 
 實線是四條 QSFP 直連；虛線的兩組對角沒有線，這就是第 5.6 節 PP=3 失敗的原因。
  
 <!-- 圖片待補：images/rack-4gb10.jpg（機櫃實際接線照片） -->
@@ -468,13 +480,72 @@ Sync 的 Cluster Assistant 在四台時要求接交換器，不支援四台直�
  
 1. **拆掉舊叢集：** 在 Sync 先解除安裝舊叢集上的模型，再刪除叢集；然後到每台手動移除 `99-nvidia-sync-cluster.yaml`（Sync 不會清）。
 2. **MGMT 改固定 IP：** 四台設好固定 IP，並寫入 `/etc/hosts`。
-3. **換線：** 依上表接成折疊環，確認四台共 16 個 QSFP 介面全部 UP。
-4. **寫 QSFP netplan：** 每台新增 `/etc/netplan/99-gb10-ring.yaml`（權限 600），依第 1 章的規則設定 IP，執行 `sudo netplan apply`。四台的範例檔在 [`scripts/netplan/`](scripts/netplan/)。
+
+/etc/hosts
+```bash
+127.0.0.1       localhost
+# GB10 cluster MGMT
+192.168.101.101 gb10-1 GB10-1
+192.168.101.102 gb10-2 GB10-2
+192.168.101.103 gb10-3 GB10-3
+192.168.101.104 gb10-4 GB10-4
+```
+3. **換線：** 依上表接成折疊環，確認四台 QSFP 介面全部 UP。
+4. **寫 QSFP netplan：** 每台新增 `/etc/netplan/99-gb10-ring.yaml`（權限 600），依第 1 章的規則設定 IP，執行 `sudo netplan apply`。四台的範例檔
+
+99-gb10-ring.yaml
+```bash
+network:
+  version: 2
+  renderer: NetworkManager
+  ethernets:
+    enp1s0f0np0:   {dhcp4: false, dhcp6: false, mtu: 9000, addresses: [10.100.13.3/24]}
+    enP2p1s0f0np0: {dhcp4: false, dhcp6: false, mtu: 9000, addresses: [10.101.13.3/24]}
+    enp1s0f1np1:   {dhcp4: false, dhcp6: false, mtu: 9000, addresses: [10.100.34.3/24]}
+    enP2p1s0f1np1: {dhcp4: false, dhcp6: false, mtu: 9000, addresses: [10.101.34.3/24]}
+```
+
 5. **互 ping 8 個子網：** 每條線兩個子網，全部 ping 通，才代表實體接線和表格一致。
 6. **SSH 免密碼：** 四台互相用同一把金鑰登入，vLLM 和 NCCL 的多機啟動都需要。
 7. **統一版本：** 四台的 kernel、驅動、ConnectX-7 韌體必須一致。我們的第四台原本韌體是 28.45.4028，用 DGX Dashboard 更新到 28.50.1002 後，原本出現的「供電不足」警告也消失了。注意：CX7 韌體是跟著系統 OTA 更新，不是用 fwupd。
 8. **RDMA 測試：** 用 ib_write_bw 逐條測，四條線單一半邊都在 108.8 Gb/s 左右。
+**RDMA 測試指令（ib_write_bw）**
+
+ib_write_bw 在 `perftest` 套件裡，四台都要安裝：`sudo apt install -y perftest`。
+
+每條線先在一端開 server，再從另一端連過去，測 10 秒。`-d` 指定 RDMA 裝置，`-R` 透過 IP 建立連線，所以 client 端要填對方的 QSFP IP：
+
+```bash
+# server 端（先執行，會等待連線）
+ib_write_bw -d <RDMA 裝置> -R -D 10 --report_gbits
+# client 端
+ib_write_bw -d <RDMA 裝置> -R -D 10 --report_gbits <server 的 QSFP IP>
+```
+
+四條線的對應（第一個 PCIe 半邊，10.100 網段）：
+
+| 線 | server 端 | server 裝置 | client 端 | client 裝置 | client 填的 IP |
+| --- | --- | --- | --- | --- | --- |
+| R1 | GB10-2 | rocep1s0f1 | GB10-1 | rocep1s0f0 | 10.100.12.2 |
+| R2 | GB10-4 | rocep1s0f1 | GB10-2 | rocep1s0f0 | 10.100.24.4 |
+| R3 | GB10-3 | rocep1s0f1 | GB10-4 | rocep1s0f0 | 10.100.34.3 |
+| R4 | GB10-3 | rocep1s0f0 | GB10-1 | rocep1s0f1 | 10.100.13.3 |
+
+以 R1 為例，也可以在 head node 用一段指令跑完：
+
+```bash
+ssh gb10-2 'timeout 30 ib_write_bw -d rocep1s0f1 -R -D 10 --report_gbits' &
+sleep 2
+ssh gb10-1 'ib_write_bw -d rocep1s0f0 -R -D 10 --report_gbits 10.100.12.2'
+wait
+```
+
+看 `BW average[Gb/sec]` 那一欄，每條線約 108.8 Gb/s 就正常。
+
+要測第二個 PCIe 半邊，把裝置換成 `roceP2p1s0f0` / `roceP2p1s0f1`，IP 換成 `10.101` 網段（例如 R1 填 10.101.12.2）。一條 200G 線的兩個半邊加起來，才是 NCCL 跑到 22–23 GB/s 的來源。
+
 9. **NCCL 測試：** 四台 all_reduce（下一節）。
+
 10. **啟動 vLLM TP=4。**
  
 ```bash
@@ -487,7 +558,7 @@ ping -c 3 10.100.13.3 && ping -c 3 10.101.13.3   # R4 → GB10-3
  
 #### 用 IP 核對實體接線
  
-四條線在機櫃裡繞來繞去，從照片很難逐條追到兩端。比較可靠的方法是看 IP：每個子網只會出現在一條線的兩端，所以從 IP 的第三碼就能知道這個埠接到哪一台（`12` = GB10-1↔GB10-2，`24` = GB10-2↔GB10-4，以此類推）。在 head node 執行（[`scripts/check-ring-wiring.sh`](scripts/check-ring-wiring.sh)）：
+四條線在機櫃裡繞來繞去，從照片很難逐條追到兩端。比較可靠的方法是看 IP：每個子網只會出現在一條線的兩端，所以從 IP 的第三碼就能知道這個埠接到哪一台（`12` = GB10-1↔GB10-2，`24` = GB10-2↔GB10-4，以此類推）。在 head node 執行 check-ring-wiring.sh：內容如下
  
 ```bash
 for h in gb10-1 gb10-2 gb10-3 gb10-4; do
@@ -540,9 +611,9 @@ enp1s0f1np1   10.100.24.4/24    ← R2，接 GB10-2
  
 套到 vLLM 的實際效果約 ±5%：單人每 token 時間少約 1 ms。這說明**瓶頸不在環狀網路**，通訊只占單人推論時間的一成以內，主要瓶頸是記憶體頻寬。
  
-### 5.6 反例：PP=3 在環上失敗，TP=4 成功
+### 5.6 反例1：PP=3 在環上失敗，TP=4 成功
  
-我們原本的規劃是在四台環上用其中三台跑 PP=3，第四台留給 ComfyUI。結果失敗：
+我們原本的規劃是在四台環上用其中三台跑 PP=3，第四台留給 ComfyUI。結果失敗：原因想法有問題
  
 - **用 RDMA：** NCCL 初始化時，每個 rank 都要和其他 rank 建立連線。三台中有一組是對角（沒有直連），連線逾時，無法啟動。
 - **改走 TCP：** 可以啟動，但流量改走 MGMT 網路，每台約 970 Mb/s 就跑滿，速度慢到無法使用。
@@ -552,6 +623,9 @@ ibv_modify_qp ... 10.100.13.3 → 10.100.24.2 Connection timed out
 ```
  
 改用 TP=4 + `NCCL_ALGO=Ring` 後就成功了：四台都加入，環上每個節點只需要跟左右鄰居傳資料，剛好符合實體接線。**在無交換器的四台環上，要嘛四台一起用，要嘛只用相鄰的兩台（TP=2），不能任選三台。**
+
+###  反例2：四台已經接好了也可以跑TP4 但同時想展示 PP=3 ？
+透過手動的手法讓三台任二點有辦法直連？透過MGMT,此時MGMT是接1G Base-T , 這種方式光是啟動LLM速度會會等待超久，直接視同失敗放棄。
  
 ### 5.7 成果：兩個大模型
  
@@ -620,7 +694,6 @@ ibv_modify_qp ... 10.100.13.3 → 10.100.24.2 Connection timed out
 - **支援 RoCE：** NCCL 跑 RDMA over Converged Ethernet，交換器需要支援無損傳輸相關功能（如 PFC、ECN）。
 - **線長：** QSFP112 DAC 約 1.5–2 m，交換器和 GB10 最好放在同一個機櫃；距離更遠要改用 AOC 或光模組。
  
-> 待補：適用的 HPE Aruba / Juniper 400G 交換器型號與建議配置（需查原廠規格確認）。
  
 ---
  
@@ -660,7 +733,7 @@ ibv_modify_qp ... 10.100.13.3 → 10.100.24.2 Connection timed out
  
 ### B. netplan 範例（GB10-1）
  
-檔案 `/etc/netplan/99-gb10-ring.yaml`，權限設為 600。`/etc/netplan/` 底下其他 MGMT 的檔案不要動。四台的檔案在 [`scripts/netplan/`](scripts/netplan/)。
+檔案 `/etc/netplan/99-gb10-ring.yaml`，權限設為 600。`/etc/netplan/` 底下其他 MGMT 的檔案不要動。
  
 ```yaml
 network:
@@ -682,7 +755,7 @@ ip -br a | grep -E 'enp1s0|enP2p1s0'   # 確認四個介面 UP 且 IP 正確
  
 ### C. NCCL 測試指令（示意，依環境調整）
  
-四台 all_reduce，rank 順序照實體環排列（[`scripts/nccl-allreduce-4ring.sh`](scripts/nccl-allreduce-4ring.sh)）：
+四台 all_reduce，rank 順序照實體環排列 在GB10-3上執行：
  
 ```bash
 mpirun -np 4 -H gb10-3,gb10-1,gb10-2,gb10-4 \
