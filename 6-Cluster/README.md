@@ -631,7 +631,7 @@ ibv_modify_qp ... 10.100.13.3 → 10.100.24.2 Connection timed out
  
 #### 反例 2：四台已經接好環，還想同時展示 PP=3？
  
-想讓三台之間任兩台都能通訊，唯一的路是讓 NCCL 改走 MGMT。但 MGMT 接的是 1G 交換器，光是啟動模型就要等非常久，實際上無法使用，所以放棄。
+想讓三台之間任兩台都能通訊，唯一的路是讓 NCCL 改走 MGMT。但 MGMT 接的是 1G 交換器，光是啟動模型就要等非常久，實際上無法使用，視同失敗所以放棄。
  
 ### 5.7 成果：兩個大模型
  
@@ -661,15 +661,52 @@ ibv_modify_qp ... 10.100.13.3 → 10.100.24.2 Connection timed out
 - 超長文件、大型程式碼庫、長時間 agent 任務用 DeepSeek：1M 上下文是它的強項。
 - DeepSeek 的 `max_num_seqs`（同時處理的請求數）是取捨：設 2 時單人最快但 4 人以上就排隊；設 16 時可多人用，但單人速度下降、記憶體也到上限。
  
-<!-- 圖片待補：images/owui-tp4.jpg（Open WebUI 使用畫面）、images/dashboard-4node.jpg（監控 dashboard，截圖請遮掉網址） -->
+<!-- 圖片待補：images/owui-tp4.jpg（Open WebUI 使用畫面） -->
  
 ### 5.8 維運
  
 - **模型同步走 QSFP：** 475 GiB 的 DeepSeek 先下載到一台，再用 rsync 經 QSFP 同時複製到兩台鄰居，最後再複製到第四台，共 41 分鐘。每條約 360–430 MB/s，瓶頸是 SSH 單核加密，不是網路。Hugging Face 新版快取的模型資料夾是 symlink，複製時要加 `rsync -L`，計算大小要用 `du -sL`。
 - **切換模型：** 兩個模型四台都有，同時只跑一個。停掉後重新啟動另一個，Qwen 約 7 分鐘、DeepSeek 約 11 分鐘。
 - **共用模型別名：** 啟動時加 `--served-model-name <原名> gb10-llm`，Open WebUI 的自訂模型固定指向 `gb10-llm`，切換模型時前端不用改設定。
-- **監控：** 每台跑一個輕量 agent，head node 上的 dashboard 顯示四台的 GPU、記憶體、溫度和環狀拓樸。
+- **監控：** 每台跑一個輕量 agent，head node 上的 dashboard 顯示四台的 GPU、記憶體、溫度和環狀拓樸，說明見下方「監控 dashboard」。
 - **散熱：** DeepSeek 滿載時環上流量約 29 Gb/s，head node 的 CPU 溫度到 92°C。四台放在同一個機櫃時，通風設計要特別注意。
+ 
+#### 監控 dashboard
+ 
+四台叢集跑起來之後，最常要確認的是：四台是不是都在工作、記憶體還剩多少、環上的流量和溫度正不正常。我們在 head node 放了一個簡單的 dashboard，一個頁面就能看完整個叢集。
+ 
+![GB10-Cluster 監控 dashboard](images/dashboard-4node.png)
+ 
+**架構**
+ 
+- **agent：** 每台各跑一個（systemd 服務，port 9101），讀取 CPU、記憶體、溫度、`nvidia-smi` 的 GPU 資訊，以及每個網路介面的 TCP 與 RDMA 流量計數器。
+- **server：** 跑在 head node 的 Docker 容器裡（port 8091），每秒向四台 agent 和 vLLM 的 `/metrics` 拉一次資料，整理好給網頁讀取。
+- **拓樸自動偵測：** 不用手動設定接線。server 會把不同節點上「位在同一個子網」的介面配成一條線，自動排出 R1–R4 的環。
+ 
+**畫面怎麼看**（截圖是 Qwen3.5-397B TP=4、一個人正在對話時）
+ 
+| 區塊 | 顯示內容 | 這張截圖的讀數 |
+| --- | --- | --- |
+| 生成速度 | 每秒輸出的 tokens，附近 2 分鐘曲線與峰值 | 41 tok/s（峰值 42） |
+| 請求、首字延遲 | 執行中與排隊的請求數、平均 TTFT | 1 個執行中，TTFT 1.46 秒 |
+| KV cache、Prefix cache 命中 | KV cache 使用率、prefix caching 命中率（見第 0 章） | 0.6%、0.0% |
+| 推測解碼 | 草擬 token 接受率與每步 token 數 | 這個模型沒有開啟 |
+| 最大上下文 | `max_model_len` | 262,144 tokens |
+| QSFP 環狀拓樸 | 每台 GPU 使用率與 TP rank，每段線路的即時流量 | 每段約 1.3 Gb/s，全環合計 5.09 Gb/s |
+| 節點表 | 依環的順序列出 GPU、統一記憶體、功耗、溫度、CPU | 四台 GPU 92–93%，記憶體 106–109 / 122 GiB |
+| 合計列 | 總功耗、總記憶體、最高溫度 | 117.5 W、429 / 487 GiB、CPU 最高 91°C |
+ 
+**從這張截圖看得出的三件事**
+ 
+- **環上流量很低：** 一個人對話時，整個環只有約 5 Gb/s，每段約 1.3 Gb/s，遠低於 200G 線的上限。這和 5.5 節的結論一致：瓶頸不在網路。
+- **四台負載平均：** TP=4 每台各算 1/4，所以四台的 GPU 使用率和記憶體用量幾乎一樣。如果某一台明顯偏低，通常代表那台出了問題。
+- **head node 最熱：** GB10-3 除了擔任 TP rank 0，還要處理 API 和 Open WebUI，CPU 溫度 91°C，比其他三台高 15°C 以上。散熱要優先照顧 head node。
+ 
+> dashboard 和 agent 都沒有登入驗證，只適合在內網或 Tailscale 上使用，不要直接對外公開。
+ 
+ 
+ 
+ 
  
 ---
  
@@ -799,6 +836,7 @@ NCCL_PROTO=^LL128
 | 第四台出現供電不足警告 | 韌體版本較舊 | DGX Dashboard 更新到與其他節點相同版本 |
 | 複製的模型資料夾大小只有幾 GB | Hugging Face 快取是 symlink | 用 `du -sL` 查大小、`rsync -L` 複製 |
 | 叢集啟動時 CPU 溫度到 90°C 以上 | 四台同機櫃滿載 | 加強機櫃通風、保留前後進出風空間 |
+ 
  
  
  
