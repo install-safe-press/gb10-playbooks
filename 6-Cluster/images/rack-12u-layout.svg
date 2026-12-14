@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="950" viewBox="0 0 1240 950" font-family="'Noto Sans TC','Noto Sans CJK TC','Microsoft JhengHei','PingFang TC',sans-serif" xmlns:c2pa="http://c2pa.org/manifest">
+<defs><pattern id="hatch" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#f6f8fa"/><circle cx="5" cy="5" r="2.6" fill="#d0d7de"/></pattern><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#cf222e"/></marker></defs>
+<rect width="1240" height="950" fill="#ffffff"/>
+<text x="40" y="44" font-size="26" font-weight="700" fill="#1f2328" text-anchor="start">手搓 10 吋 12U 機櫃：四台 GB10 的配置</text>
+<text x="40" y="74" font-size="15" font-weight="400" fill="#57606a" text-anchor="start">正面放機器與收納，背面走線；各層高度為示意，非等比例</text>
+<text x="450.0" y="124" font-size="20" font-weight="700" fill="#1f2328" text-anchor="middle">正面</text>
+<rect x="286" y="160" width="14" height="700" fill="#2d333b"/>
+<rect x="600" y="160" width="14" height="700" fill="#2d333b"/>
+<rect x="300" y="170" width="300" height="30" rx="4" fill="#eaeef2" stroke="#8c959f" stroke-width="1.5"/>
+<text x="450.0" y="191.0" font-size="16" font-weight="700" fill="#1f2328" text-anchor="middle">頂板</text>
+<rect x="300" y="204" width="300" height="48" rx="4" fill="#fff3d6" stroke="#bf8700" stroke-width="1.5"/>
+<text x="450.0" y="234.0" font-size="16" font-weight="700" fill="#1f2328" text-anchor="middle">1U MGMT 交換器</text>
+<line x1="286" y1="228.0" x2="276" y2="228.0" stroke="#d0d7de" stroke-width="1"/>
+<text x="270" y="233.0" font-size="13" font-weight="400" fill="#57606a" text-anchor="end">1G 交換器，接四台 MGMT</text>
+<rect x="300" y="256" width="300" height="74" rx="4" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
+<text x="450.0" y="290.0" font-size="16" font-weight="700" fill="#1f2328" text-anchor="middle">GB10-1</text>
+<text x="450.0" y="309.0" font-size="12.5" font-weight="400" fill="#57606a" text-anchor="middle">自製前面板</text>
+<rect x="300" y="334" width="300" height="74" rx="4" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
+<text x="450.0" y="377.0" font-size="16" font-weight="700" fill="#1f2328" text-anchor="middle">GB10-2</text>
+<rect x="300" y="412" width="300" height="74" rx="4" fill="#b6e3ff" stroke="#0969da" stroke-width="1.5"/>
+<text x="450.0" y="446.0" font-size="16" font-weight="700" fill="#1f2328" text-anchor="middle">GB10-3</text>
+<text x="450.0" y="465.0" font-size="12.5" font-weight="400" fill="#57606a" text-anchor="middle">head node</text>
+<rect x="300" y="490" width="300" height="74" rx="4" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
+<text x="450.0" y="533.0" font-size="16" font-weight="700" fill="#1f2328" text-anchor="middle">GB10-4</text>
+<rect x="300" y="568" width="300" height="36" rx="4" fill="#eaeef2" stroke="#8c959f" stroke-width="1.5"/>
+<text x="450.0" y="592.0" font-size="16" font-weight="700" fill="#1f2328" text-anchor="middle">1U 盲板</text>
+<rect x="300" y="608" width="300" height="58" rx="4" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="450.0" y="643.0" font-size="16" font-weight="700" fill="#1f2328" text-anchor="middle">收納：小東西</text>
+<rect x="300" y="670" width="300" height="58" rx="4" fill="#fff1e5" stroke="#bc4c00" stroke-width="1.5"/>
+<text x="450.0" y="705.0" font-size="16" font-weight="700" fill="#1f2328" text-anchor="middle">收納：GB10 電源變壓器 ×2</text>
+<rect x="300" y="732" width="300" height="58" rx="4" fill="#fff1e5" stroke="#bc4c00" stroke-width="1.5"/>
+<text x="450.0" y="767.0" font-size="16" font-weight="700" fill="#1f2328" text-anchor="middle">收納：GB10 電源變壓器 ×2</text>
+<rect x="300" y="794" width="300" height="52" rx="4" fill="url(#hatch)" stroke="#8c959f" stroke-width="1.5"/>
+<text x="450.0" y="826.0" font-size="16" font-weight="700" fill="#1f2328" text-anchor="middle">底部通風板</text>
+<text x="870.0" y="124" font-size="20" font-weight="700" fill="#1f2328" text-anchor="middle">背面</text>
+<rect x="706" y="160" width="14" height="684" fill="#2d333b"/>
+<rect x="1020" y="160" width="14" height="684" fill="#2d333b"/>
+<rect x="720" y="170" width="300" height="48" rx="4" fill="#fff3d6" stroke="#bf8700" stroke-width="1.5"/>
+<text x="870.0" y="200.0" font-size="16" font-weight="700" fill="#1f2328" text-anchor="middle">MGMT 交換器</text>
+<line x1="1034" y1="194.0" x2="1044" y2="194.0" stroke="#d0d7de" stroke-width="1"/>
+<text x="1050" y="199.0" font-size="13" font-weight="400" fill="#57606a" text-anchor="start">網路線往下接各台 10GbE</text>
+<rect x="720" y="222" width="300" height="30" rx="4" fill="url(#hatch)" stroke="#8c959f" stroke-width="1.5"/>
+<text x="870.0" y="243.0" font-size="16" font-weight="700" fill="#1f2328" text-anchor="middle">1U 通風板</text>
+<rect x="720" y="256" width="300" height="74" rx="4" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
+<text x="870.0" y="290.0" font-size="16" font-weight="700" fill="#1f2328" text-anchor="middle">GB10-1</text>
+<text x="870.0" y="309.0" font-size="12.5" font-weight="400" fill="#57606a" text-anchor="middle">QSFP P0・P1、10GbE</text>
+<line x1="1034" y1="293.0" x2="1044" y2="293.0" stroke="#d0d7de" stroke-width="1"/>
+<text x="1050" y="298.0" font-size="13" font-weight="400" fill="#57606a" text-anchor="start">R1、R4</text>
+<rect x="720" y="334" width="300" height="74" rx="4" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
+<text x="870.0" y="368.0" font-size="16" font-weight="700" fill="#1f2328" text-anchor="middle">GB10-2</text>
+<text x="870.0" y="387.0" font-size="12.5" font-weight="400" fill="#57606a" text-anchor="middle">QSFP P0・P1、10GbE</text>
+<line x1="1034" y1="371.0" x2="1044" y2="371.0" stroke="#d0d7de" stroke-width="1"/>
+<text x="1050" y="376.0" font-size="13" font-weight="400" fill="#57606a" text-anchor="start">R1、R2</text>
+<rect x="720" y="412" width="300" height="74" rx="4" fill="#b6e3ff" stroke="#0969da" stroke-width="1.5"/>
+<text x="870.0" y="446.0" font-size="16" font-weight="700" fill="#1f2328" text-anchor="middle">GB10-3</text>
+<text x="870.0" y="465.0" font-size="12.5" font-weight="400" fill="#57606a" text-anchor="middle">QSFP P0・P1、10GbE</text>
+<line x1="1034" y1="449.0" x2="1044" y2="449.0" stroke="#d0d7de" stroke-width="1"/>
+<text x="1050" y="454.0" font-size="13" font-weight="400" fill="#57606a" text-anchor="start">R3、R4</text>
+<rect x="720" y="490" width="300" height="74" rx="4" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
+<text x="870.0" y="524.0" font-size="16" font-weight="700" fill="#1f2328" text-anchor="middle">GB10-4</text>
+<text x="870.0" y="543.0" font-size="12.5" font-weight="400" fill="#57606a" text-anchor="middle">QSFP P0・P1、10GbE</text>
+<line x1="1034" y1="527.0" x2="1044" y2="527.0" stroke="#d0d7de" stroke-width="1"/>
+<text x="1050" y="532.0" font-size="13" font-weight="400" fill="#57606a" text-anchor="start">R2、R3</text>
+<rect x="720" y="568" width="300" height="36" rx="4" fill="#eaeef2" stroke="#8c959f" stroke-width="1.5"/>
+<text x="870.0" y="592.0" font-size="16" font-weight="700" fill="#1f2328" text-anchor="middle">層板</text>
+<rect x="720" y="608" width="300" height="80" rx="4" fill="#ffebe9" stroke="#cf222e" stroke-width="1.5"/>
+<text x="870.0" y="654.0" font-size="16" font-weight="700" fill="#1f2328" text-anchor="middle">PDU-1</text>
+<line x1="1034" y1="648.0" x2="1044" y2="648.0" stroke="#d0d7de" stroke-width="1"/>
+<text x="1050" y="653.0" font-size="13" font-weight="400" fill="#57606a" text-anchor="start">電源排插</text>
+<rect x="720" y="692" width="300" height="80" rx="4" fill="#ffebe9" stroke="#cf222e" stroke-width="1.5"/>
+<text x="870.0" y="738.0" font-size="16" font-weight="700" fill="#1f2328" text-anchor="middle">PDU-2</text>
+<line x1="1034" y1="732.0" x2="1044" y2="732.0" stroke="#d0d7de" stroke-width="1"/>
+<text x="1050" y="737.0" font-size="13" font-weight="400" fill="#57606a" text-anchor="start">電源排插</text>
+<rect x="720" y="776" width="300" height="54" rx="4" fill="url(#hatch)" stroke="#8c959f" stroke-width="1.5"/>
+<text x="870.0" y="809.0" font-size="16" font-weight="700" fill="#1f2328" text-anchor="middle">毛刷出線板</text>
+<line x1="1034" y1="803.0" x2="1044" y2="803.0" stroke="#d0d7de" stroke-width="1"/>
+<text x="1050" y="808.0" font-size="13" font-weight="400" fill="#57606a" text-anchor="start">電源線、網路線出櫃</text>
+<line x1="300" y1="148" x2="600" y2="148" stroke="#cf222e" stroke-width="1.5" marker-start="url(#ar)" marker-end="url(#ar)"/>
+<rect x="406.0" y="136" width="88" height="22" fill="#ffffff"/>
+<text x="450.0" y="153" font-size="14" font-weight="700" fill="#cf222e" text-anchor="middle">寬約 27 cm</text>
+<line x1="260" y1="256" x2="260" y2="330" stroke="#cf222e" stroke-width="1.5" marker-start="url(#ar)" marker-end="url(#ar)"/>
+<text x="250" y="298" font-size="14" font-weight="700" fill="#cf222e" text-anchor="end">7.5 cm</text>
+<text x="250" y="316" font-size="12" font-weight="400" fill="#cf222e" text-anchor="end">每層 GB10</text>
+<text x="200" y="690" font-size="22" font-weight="700" fill="#57606a" text-anchor="end">12U</text>
+<text x="200" y="712" font-size="13" font-weight="400" fill="#57606a" text-anchor="end">10 吋機架</text>
+<rect x="40" y="886" width="24" height="18" rx="3" fill="#ddf4ff" stroke="#0969da" stroke-width="1.5"/>
+<text x="72" y="900" font-size="14" font-weight="400" fill="#1f2328" text-anchor="start">GB10</text>
+<rect x="138" y="886" width="24" height="18" rx="3" fill="#b6e3ff" stroke="#0969da" stroke-width="1.5"/>
+<text x="170" y="900" font-size="14" font-weight="400" fill="#1f2328" text-anchor="start">GB10 head node</text>
+<rect x="316" y="886" width="24" height="18" rx="3" fill="#fff3d6" stroke="#bf8700" stroke-width="1.5"/>
+<text x="348" y="900" font-size="14" font-weight="400" fill="#1f2328" text-anchor="start">MGMT 交換器</text>
+<rect x="464" y="886" width="24" height="18" rx="3" fill="#fff1e5" stroke="#bc4c00" stroke-width="1.5"/>
+<text x="496" y="900" font-size="14" font-weight="400" fill="#1f2328" text-anchor="start">電源變壓器收納</text>
+<rect x="628" y="886" width="24" height="18" rx="3" fill="#ffebe9" stroke="#cf222e" stroke-width="1.5"/>
+<text x="660" y="900" font-size="14" font-weight="400" fill="#1f2328" text-anchor="start">PDU 排插</text>
+<rect x="754" y="886" width="24" height="18" rx="3" fill="#f6f8fa" stroke="#8c959f" stroke-width="1.5"/>
+<text x="786" y="900" font-size="14" font-weight="400" fill="#1f2328" text-anchor="start">收納空間</text>
+<rect x="876" y="886" width="24" height="18" rx="3" fill="url(#hatch)" stroke="#8c959f" stroke-width="1.5"/>
+<text x="908" y="900" font-size="14" font-weight="400" fill="#1f2328" text-anchor="start">通風／出線</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo1ZjVmODdhZS1iZWFlLTQ2M2EtYjA5Mi00NjY4OGRmMmQ3YzQAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaDWdjq4yu4mEK++6Q7pjQigAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDpjYmE5NmRkZi0zZGQ4LTQyYTQtODM4Mi1lZWFkOTk4ZjQzMzNscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoLeYGxxa0EU2e618axWHwYgAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggB++wqHuputpg2VWWbpMWhgT+4dDxfAO+GmJkeaKlWwykZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaItDffC7N1SqB6YhSgXdE5IAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIKJ23ZK2t5gHBu6LREYw5CzNr5bxuILPsCDsw96orjcnZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GSrpZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjVmNWY4N2FlLWJlYWUtNDYzYS1iMDkyLTQ2Njg4ZGYyZDdjNC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmE4Y2RlZDk1LTgyYzAtNDMwZS1iY2M0LTI0NzEyOGY0YTRhN3JjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCAH77Coe6m62mDZVZZukxaGBP7h0PF8A74aYmR5oqVbDKJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggu+iasdn6i5MzzOjqFdmsPLc+ScqR7ozWPTqgMAmCdg+iY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFgg90tuFOTsNLZFBmBBr1wBsfjkumZKIuMRGSPMkpE/Wgt0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQDcXxf30OUJrFfTDisV9f9JRv2VpovinQsq0trmaZV9nuSzaxyxgRtCe3i0Ljco2UmY0zGJAVOXwkQkmbUUQrZs=</c2pa:manifest></metadata></svg>
