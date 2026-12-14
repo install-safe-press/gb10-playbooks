@@ -851,7 +851,12 @@ NCCL_PROTO=^LL128
  
  
  
-### F. 手搓 10 吋 12U 機櫃
+### F. 手搓 10 吋 12U 機櫃 , 幫這四台找個機櫃好好安置~
+
+
+![RACK](images/rack-front-1.jpg)
+![RACK](images/rack-front-2.jpg)
+
  
 ![手搓 10 吋 12U 機櫃配置](images/rack-12u-layout.svg)
  
