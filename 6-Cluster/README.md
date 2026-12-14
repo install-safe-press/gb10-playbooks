@@ -2,7 +2,7 @@
  
 Dec 14, 2026 · @Install-Safe 大叔裝機安
  ![GB10](images/all-gb10.png)
-GB10（NVIDIA Spark GB10生態系產品）上市至今已經一年多，現在沒有降價反而價格漲了一倍!這一年大家拿它做的事，大多一台就能完成：用 Ollama 加 Open WebUI 架一個本地自己的類 ChatGPT、用 ComfyUI 生圖、在 VS Code 裡讓 AI 幫忙寫程式、AI Agent。這些在本系列前面的篇章都寫過了。
+GB10（NVIDIA DGX Spark 與各品牌 GB10 機種）上市至今已經一年多，價格不但沒降，反而漲了一倍！這一年大家拿它做的事，大多一台就能完成：用 Ollama 加 Open WebUI 架一個本地自己的類 ChatGPT、用 ComfyUI 生圖、在 VS Code 裡讓 AI 幫忙寫程式、AI Agent。這些在本系列前面的篇章都寫過了。
  
 一台用熟了，下一個問題自然是：**手上有兩台、三台、四台的時候，還能做什麼？** 答案就在機器背後那兩個 200G QSFP 埠。可以不用交換器，幾台直接串起來，128 GB 就變成 256、384、512 GB，可以跑一台放不下的 400B 等級大模型、處理 1M tokens 的超長文件，變成整個團隊共用的 AI 服務。
  
@@ -22,6 +22,7 @@ GB10（NVIDIA Spark GB10生態系產品）上市至今已經一年多，現在�
 | 四台 | 512 GB | Qwen3.5-397B（TP=4，單人約 41–44 tok/s）、DeepSeek V4.1 Flash（1M 上下文） | 小型團隊共用大模型、超長文件與大型程式碼庫 |
  
 四台不接交換器、用 QSFP 線接成環狀，就能用 TP=4 跑 300~500B 等級的模型和 1M 上下文，這是本文最後要完成的成果。
+本篇著重於「基本觀念」與「架構」，LLM 調校不在本文範圍。
  
 ### 加機器是為了跑更大的模型，不是為了更快
  
@@ -36,7 +37,8 @@ GB10（NVIDIA Spark GB10生態系產品）上市至今已經一年多，現在�
  
 本文是 GB10 Playbook 第 6 類「集群與網路」的合併長文，涵蓋原本規劃的 6a 雙機叢集、6b NCCL 多機通訊、6c 三機環形與四機叢集。每個階段用同樣的順序說明：**接線 → 設定 → 能跑什麼 → 實測 → 踩雷**，讀者可以直接跳到自己的台數。
  
-以下是各台GB10的作業系統軟體驅動韌體在系統上的狀態 
+以下是四台 GB10 的系統、驅動與韌體版本：
+ 
 | 項目 | 內容 |
 | --- | --- |
 | 機器 | Dell Pro Max GB10 × 4 |
@@ -78,7 +80,7 @@ GB10（NVIDIA Spark GB10生態系產品）上市至今已經一年多，現在�
 2. [一台：基準線](#2-一台基準線)
 3. [兩台：QSFP 直連與 NVIDIA Sync](#3-兩台qsfp-直連與-nvidia-sync)
 4. [三台：三角形全互連](#4-三台三角形全互連)
-5. [四台：無交換器環狀叢集](#5-四台無交換器環狀叢集)
+5. [四台：無交換器環狀叢集（本期聚焦重點）](#5-四台無交換器環狀叢集本期聚焦重點)
 6. [什麼時候需要交換器](#6-什麼時候需要交換器)
 7. [總結：怎麼選台數](#7-總結怎麼選台數)
 8. [附錄：設定範例、測試指令與常見錯誤](#8-附錄設定範例測試指令與常見錯誤)
@@ -128,7 +130,7 @@ GB10（NVIDIA Spark GB10生態系產品）上市至今已經一年多，現在�
 TP 和 PP 也可以混用，例如 TP=2 × PP=2，本文未實測。
  
 ### NCCL：多台之間搬資料的那一層
-
+ 
 ![GB10-nccl](images/nccl.png) 
  
 模型切到多台之後，真正負責在機器之間傳資料的是 **NCCL**（NVIDIA Collective Communications Library，唸作 Nickel）。TP 每一層的同步、PP 段與段的交接，都是 vLLM 呼叫 NCCL 完成的。所以叢集能不能跑、跑多快，很大一部分取決於 NCCL 有沒有設定對。
@@ -256,7 +258,7 @@ GB10 內建的 ConnectX-7 以兩個 PCIe 半邊接到系統，每個半邊各對
 | MGMT 管理網路 | enP7s7（RJ45） | SSH、下載模型、Open WebUI、Tailscale | 接家用或辦公室交換器 |
 | QSFP 叢集網路 | 上表四個介面 | 節點之間的 NCCL / RDMA 通訊、模型檔同步 | 每條線約 178 Gb/s |
  
-兩張網路不能混用：MGMT 只有1/10G Base-T 等級，叢集通訊一旦走到 MGMT 就會慢到無法使用（第 5 章有實際案例）。
+兩張網路不能混用：MGMT 是 10GBASE-T 埠（本文接的是 1G 交換器），叢集通訊一旦走到 MGMT 就會慢到無法使用（第 5 章有實際案例）。
  
 ### QSFP IP 命名規則
  
@@ -267,7 +269,7 @@ GB10 內建的 ConnectX-7 以兩個 PCIe 半邊接到系統，每個半邊各對
 - `<線路>` 用兩端節點編號組成，例如 GB10-1 和 GB10-2 之間的線就是 `12`。
  
 例如 GB10-1 和 GB10-2 之間的線：GB10-1 端是 10.100.12.1 和 10.101.12.1，GB10-2 端是 10.100.12.2 和 10.101.12.2。
-MGMT 則建議改成固定 IP（例如 192.168.1.101–104），並在每台的 `/etc/hosts` 寫入四台的名稱，之後的 SSH、NCCL 指令都可以直接用主機名稱。
+MGMT 則建議改成固定 IP（本文用 192.168.101.101–104），並在每台的 `/etc/hosts` 寫入四台的名稱，之後的 SSH、NCCL 指令都可以直接用主機名稱。
  
 ---
 ![GB10 從一台到四台：背面接線](images/cluster-4-2.png)
@@ -301,32 +303,35 @@ MGMT 則建議改成固定 IP（例如 192.168.1.101–104），並在每台的 
  
 ## 3. 兩台：QSFP 直連與 NVIDIA Sync
  
-兩台用一條 200G DAC 線直接對接，不需要交換器，實測兩台間 NCCL 頻寬 22–23 GB/s。這是最簡單、也最常見的 GB10 叢集。手動設定 IP、NCCL 驗證與 vLLM TP=2 的完整步驟，請見 [3f 兩台 vLLM](../3f-vLLM-2GB10/TWO-GB10-vLLM.md)。當時這篇沒有用 NVIDIA Sync，整個叢集都是手動建立的，用的是 NVIDIA 官方 playbook 的腳本加上社群工具。現在二台或三台GB10可以通過NVIDIA Sync PC端程式更簡單的做設定。
+兩台用一條 200G DAC 線直接對接，不需要交換器，實測兩台間 NCCL 頻寬 22–23 GB/s。這是最簡單、也最常見的 GB10 叢集。手動設定 IP、NCCL 驗證與 vLLM TP=2 的完整步驟，請見 [3f 兩台 vLLM](../3f-vLLM-2GB10/TWO-GB10-vLLM.md)。當時那篇沒有用 NVIDIA Sync，整個叢集都是手動建立的，用的是 NVIDIA 官方 playbook 的腳本加上社群工具。現在兩台或三台 GB10 可以用 PC 端的 NVIDIA Sync 更簡單地完成設定。
  
 ### 接線
  
 一條 DAC 線，**兩台插同一個埠號**：GB10-1 P1 ↔ GB10-2 P1（或兩台都插 P0）。這是 NVIDIA 文件對兩台直連的接法；「P0 接 P1」是三台以上才用的接法，兩台這樣接可能在 Sync 檢查拓撲時被擋下。
- ![二台接線](images/gb10-2node-wiring.png)
+ ![兩台接線](images/gb10-2node-wiring.png)
  
 之後要擴充到三台時，只要把 GB10-1 那頭從 P1 改插 P0，這條線就直接成為三台的線 A，GB10-2 那頭不用動。
-
+ 
  
 ### 設定：用 NVIDIA Sync 建叢集
  
 NVIDIA Sync 的 Cluster Assistant 支援 2–4 台 GB10 透過 ConnectX-7 組成叢集。兩台的情況直接用 Sync 最省事：它會在每台寫入 QSFP 的 netplan 設定（`/etc/netplan/99-nvidia-sync-cluster.yaml`），並設定好節點之間的連線。
-（但如果是四台要用這種模式就必需使用交換器連接200G,需要交換器的相關內容不在本期描述）
+（四台要用 Sync 建叢集，就必須透過 200G 交換器連接，見第 6 章。）
  
 建立前先確認兩件事：
  
 1. 兩台的 DGX OS、kernel、驅動和 ConnectX-7 韌體版本一致（DGX Dashboard 可以更新）。
 2. 兩台 MGMT 網路互通，且能用主機名稱互相找到。
-</br>在PC端安裝 NVIDIA Sync並啟動</br>
+在 PC 端安裝並啟動 NVIDIA Sync：
+ 
 ![sync](images/sync-0.jpg)
-</br>加入GB10 MGMT IP 可以從Sync程式直連,並且啟動納入Tailscale網路</br>
+用 MGMT IP 把 GB10 加入 Sync，就能從 Sync 直接連線，也可以一併加入 Tailscale 網路：
+ 
 ![sync](images/sync-1.jpg)
-</br>透過Sync把二台或三台GB10加入到Cluster</br>
+透過 Sync 把兩台或三台 GB10 加入 Cluster：
+ 
 ![sync](images/sync-2.jpg)
-</br>以上Sync的設定截圖是位於當時三台Cluster時的設定.(最後做成四台時會將這個設定刪除,手動重建Cluster)
+以上截圖是當時三台 Cluster 的設定。做成四台時，這個 Cluster 會先刪除，再手動重建。
  
 ### 驗證：NCCL 第一次登場
  
@@ -339,15 +344,14 @@ NCCL 的運作原理見第 0 章。叢集建好後，先用 nccl-tests 的 `send
 | MTU 1500 | 22.31 GB/s（約 178 Gb/s） |
 | MTU 9000 | 23.00 GB/s |
  
-約 178 Gb/s 表示兩個 PCIe 半邊都有用到。如果只有約 11 GB/s，通常是 NCCL 只用到其中一個半邊，要檢查 `NCCL_IB_HCA` 是否列出全部 RDMA 裝置。測試指令見以下。
-
-markdown
-### C. NCCL 測試指令
-
+約 178 Gb/s 表示兩個 PCIe 半邊都有用到。如果只有約 11 GB/s，通常是 NCCL 只用到其中一個半邊，要檢查 `NCCL_IB_HCA` 是否列出全部 RDMA 裝置。測試指令如下。
+ 
+#### NCCL 測試指令
+ 
 以下指令都在 head node 執行。前提是每台都編好**同一版本**的 nccl-tests，且彼此可以免密碼 SSH。`-H` 後面的 `:1` 代表每台只跑一個 rank。
-
+ 
 **編譯 nccl-tests（每台都要做）**
-
+ 
 ```bash
 sudo apt-get install -y libopenmpi-dev
 git clone -b v2.19.7 https://github.com/NVIDIA/nccl-tests.git ~/nccl-tests
@@ -355,18 +359,18 @@ cd ~/nccl-tests
 make -j MPI=1 MPI_HOME=/usr/lib/aarch64-linux-gnu/openmpi CUDA_HOME=/usr/local/cuda
 # 使用自己編譯的 NCCL 時，再加 NCCL_HOME=$HOME/nccl/build
 ```
-
+ 
 NVIDIA playbook 把 nccl-tests 固定在 v2.19.7。v2.20.0 之後加入的 GIN 測試會和系統的 OpenMPI 連結失敗。
-
+ 
 **兩台：官方腳本（3f 篇的做法）**
-
+ 
 ```bash
-bash setup.sh 192.168.0.157                                   # 只填對方的管理 IP
-bash launch.sh --topology direct GB10-1—IP GB10-2—IP  # 自己、對方
+bash setup.sh <GB10-2 管理 IP>                              # 只填對方的管理 IP
+bash launch.sh --topology direct <GB10-1 管理 IP> <GB10-2 管理 IP>  # 自己、對方
 ```
-
+ 
 **兩台：手動測 sendrecv**
-
+ 
 ```bash
 mpirun -np 2 -H gb10-1:1,gb10-2:1 \
   -x NCCL_SOCKET_IFNAME=enP7s7 -x OMPI_MCA_btl_tcp_if_include=enP7s7 \
@@ -374,7 +378,7 @@ mpirun -np 2 -H gb10-1:1,gb10-2:1 \
   -x NCCL_IB_MERGE_NICS=0 -x NCCL_NET_PLUGIN=none -x NCCL_IB_SUBNET_AWARE_ROUTING=1 \
   ~/nccl-tests/build/sendrecv_perf -b 1G -e 4G -f 2 -g 1
 ```
-當時是配合sparkrun cluster monitor進行TUI的觀察，請見 [3f 兩台 vLLM](../3f-vLLM-2GB10/TWO-GB10-vLLM.md) 
+當時是配合 sparkrun cluster monitor 的 TUI 畫面觀察，請見 [3f 兩台 vLLM](../3f-vLLM-2GB10/TWO-GB10-vLLM.md) 
  
 ### 能跑什麼
  
@@ -409,9 +413,9 @@ mpirun -np 2 -H gb10-1:1,gb10-2:1 \
 ### 設定
  
 和兩台相同，用 Sync 的 Cluster Assistant 一次加入三台即可。我們的經驗是三台一起建立，比先建兩台再加第三台單純。建好後在指定的 head node（我們用 GB10-3）上部署 Open WebUI，作為使用者入口。
- 三台叢集背面接線
+ 
 ![三台叢集背面接線](images/3node.jpg)
-
+ 
 ### PP=3 還是 TP=3
  
 三台我們用 PP=3 跑 Qwen3.5-397B（int4）。三台合計約 384 GB 記憶體，剛好放得下 397B 等級的模型。沒有用 TP=3，是因為 3 常常除不盡模型的 attention head 數（見第 0 章）。
@@ -437,20 +441,20 @@ mpirun -np 2 -H gb10-1:1,gb10-2:1 \
 ### 5.2 NVIDIA Sync 不支援 → 手動設定
  
 Sync 的 Cluster Assistant 在四台時要求接交換器，不支援四台直接對接。因此我們只用 Sync 管理裝置和 Tailscale，**叢集網路改為手動設定**：自己寫 netplan、自己設 SSH 免密碼、自己用 NCCL 驗證。
-
-在這個階段開始前，在Sync中解除了Cluster設定,為求一致順便改了MGMT IP.(如下所示例IP表格)
+ 
+開始之前，先在 Sync 中解除 Cluster 設定，並順便把四台的 MGMT IP 改成一致的規則（見下表）。
  
 ### 5.3 接線：折疊環
  
 機櫃由上到下放 GB10-1、GB10-2、GB10-3、GB10-4。如果照編號接成 1→2→3→4→1，最後一條線要從最下面拉到最上面。我們改用「折疊環」：環的順序是 **1 → 2 → 4 → 3 → 1**，每條線最多只跨兩格，而且原本三台時的線可以保留兩條。
-
+ 
 | 節點 | 角色 | MGMT（enP7s7） | P0：enp1s0f0np0 | P0：enP2p1s0f0np0 | P1：enp1s0f1np1 | P1：enP2p1s0f1np1 | P0 接到 | P1 接到 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | GB10-1 | worker | 192.168.101.101 | 10.100.12.1 | 10.101.12.1 | 10.100.13.1 | 10.101.13.1 | GB10-2（R1） | GB10-3（R4） |
 | GB10-2 | worker | 192.168.101.102 | 10.100.24.2 | 10.101.24.2 | 10.100.12.2 | 10.101.12.2 | GB10-4（R2） | GB10-1（R1） |
 | GB10-3 | head node | 192.168.101.103 | 10.100.13.3 | 10.101.13.3 | 10.100.34.3 | 10.101.34.3 | GB10-1（R4） | GB10-4（R3） |
 | GB10-4 | worker | 192.168.101.104 | 10.100.34.4 | 10.101.34.4 | 10.100.24.4 | 10.101.24.4 | GB10-3（R3） | GB10-2（R2） |
-
+ 
 - MGMT 子網皆為 /24，gateway 192.168.101.254，DNS 8.8.8.8。
 - QSFP 子網皆為 /24，不設 gateway 和 DNS，只用於節點之間互連，MTU 9000。
 - IP 規則：`10.100.<線路>.<節點>` 給第一個 PCIe 半邊，`10.101.<線路>.<節點>` 給第二個半邊；`<線路>` 是兩端節點編號，例如 `12` 就是 GB10-1 和 GB10-2 之間的線。
@@ -468,11 +472,12 @@ Sync 的 Cluster Assistant 在四台時要求接交換器，不支援四台直�
  
 ![四台背面接線](images/4node.jpg)
  
-換成邏輯拓樸來看，就是一個正方形的環：
-# 基於某個偏好 四節點的頭是交給GB10-3 
+換成邏輯拓樸來看，就是一個正方形的環（head node 沿用三台時的 GB10-3）：
+ 
+![四台折疊環拓樸](images/gb10-4node-wiring.png)
+ 
 實線是四條 QSFP 直連；虛線的兩組對角沒有線，這就是第 5.6 節 PP=3 失敗的原因。
  
-<!-- 圖片待補：images/rack-4gb10.jpg（機櫃實際接線照片） -->
  
 ### 5.4 設定步驟
  
@@ -480,9 +485,9 @@ Sync 的 Cluster Assistant 在四台時要求接交換器，不支援四台直�
  
 1. **拆掉舊叢集：** 在 Sync 先解除安裝舊叢集上的模型，再刪除叢集；然後到每台手動移除 `99-nvidia-sync-cluster.yaml`（Sync 不會清）。
 2. **MGMT 改固定 IP：** 四台設好固定 IP，並寫入 `/etc/hosts`。
-
-/etc/hosts
-```bash
+ 
+`/etc/hosts`
+```text
 127.0.0.1       localhost
 # GB10 cluster MGMT
 192.168.101.101 gb10-1 GB10-1
@@ -491,10 +496,10 @@ Sync 的 Cluster Assistant 在四台時要求接交換器，不支援四台直�
 192.168.101.104 gb10-4 GB10-4
 ```
 3. **換線：** 依上表接成折疊環，確認四台 QSFP 介面全部 UP。
-4. **寫 QSFP netplan：** 每台新增 `/etc/netplan/99-gb10-ring.yaml`（權限 600），依第 1 章的規則設定 IP，執行 `sudo netplan apply`。四台的範例檔
-
-99-gb10-ring.yaml
-```bash
+4. **寫 QSFP netplan：** 每台新增 `/etc/netplan/99-gb10-ring.yaml`（權限 600），依第 1 章的規則設定 IP，執行 `sudo netplan apply`。以 GB10-3 為例：
+ 
+`/etc/netplan/99-gb10-ring.yaml`
+```yaml
 network:
   version: 2
   renderer: NetworkManager
@@ -504,48 +509,48 @@ network:
     enp1s0f1np1:   {dhcp4: false, dhcp6: false, mtu: 9000, addresses: [10.100.34.3/24]}
     enP2p1s0f1np1: {dhcp4: false, dhcp6: false, mtu: 9000, addresses: [10.101.34.3/24]}
 ```
-
+ 
 5. **互 ping 8 個子網：** 每條線兩個子網，全部 ping 通，才代表實體接線和表格一致。
 6. **SSH 免密碼：** 四台互相用同一把金鑰登入，vLLM 和 NCCL 的多機啟動都需要。
 7. **統一版本：** 四台的 kernel、驅動、ConnectX-7 韌體必須一致。我們的第四台原本韌體是 28.45.4028，用 DGX Dashboard 更新到 28.50.1002 後，原本出現的「供電不足」警告也消失了。注意：CX7 韌體是跟著系統 OTA 更新，不是用 fwupd。
 8. **RDMA 測試：** 用 ib_write_bw 逐條測，四條線單一半邊都在 108.8 Gb/s 左右。
 **RDMA 測試指令（ib_write_bw）**
-
+ 
 ib_write_bw 在 `perftest` 套件裡，四台都要安裝：`sudo apt install -y perftest`。
-
+ 
 每條線先在一端開 server，再從另一端連過去，測 10 秒。`-d` 指定 RDMA 裝置，`-R` 透過 IP 建立連線，所以 client 端要填對方的 QSFP IP：
-
+ 
 ```bash
 # server 端（先執行，會等待連線）
 ib_write_bw -d <RDMA 裝置> -R -D 10 --report_gbits
 # client 端
 ib_write_bw -d <RDMA 裝置> -R -D 10 --report_gbits <server 的 QSFP IP>
 ```
-
+ 
 四條線的對應（第一個 PCIe 半邊，10.100 網段）：
-
+ 
 | 線 | server 端 | server 裝置 | client 端 | client 裝置 | client 填的 IP |
 | --- | --- | --- | --- | --- | --- |
 | R1 | GB10-2 | rocep1s0f1 | GB10-1 | rocep1s0f0 | 10.100.12.2 |
 | R2 | GB10-4 | rocep1s0f1 | GB10-2 | rocep1s0f0 | 10.100.24.4 |
 | R3 | GB10-3 | rocep1s0f1 | GB10-4 | rocep1s0f0 | 10.100.34.3 |
 | R4 | GB10-3 | rocep1s0f0 | GB10-1 | rocep1s0f1 | 10.100.13.3 |
-
+ 
 以 R1 為例，也可以在 head node 用一段指令跑完：
-
+ 
 ```bash
 ssh gb10-2 'timeout 30 ib_write_bw -d rocep1s0f1 -R -D 10 --report_gbits' &
 sleep 2
 ssh gb10-1 'ib_write_bw -d rocep1s0f0 -R -D 10 --report_gbits 10.100.12.2'
 wait
 ```
-
+ 
 看 `BW average[Gb/sec]` 那一欄，每條線約 108.8 Gb/s 就正常。
-
+ 
 要測第二個 PCIe 半邊，把裝置換成 `roceP2p1s0f0` / `roceP2p1s0f1`，IP 換成 `10.101` 網段（例如 R1 填 10.101.12.2）。一條 200G 線的兩個半邊加起來，才是 NCCL 跑到 22–23 GB/s 的來源。
-
+ 
 9. **NCCL 測試：** 四台 all_reduce（下一節）。
-
+ 
 10. **啟動 vLLM TP=4。**
  
 ```bash
@@ -613,7 +618,7 @@ enp1s0f1np1   10.100.24.4/24    ← R2，接 GB10-2
  
 ### 5.6 反例1：PP=3 在環上失敗，TP=4 成功
  
-我們原本的規劃是在四台環上用其中三台跑 PP=3，第四台留給 ComfyUI。結果失敗：原因想法有問題
+我們原本的規劃是在四台環上用其中三台跑 PP=3，第四台留給 ComfyUI。結果失敗，問題出在規劃本身：
  
 - **用 RDMA：** NCCL 初始化時，每個 rank 都要和其他 rank 建立連線。三台中有一組是對角（沒有直連），連線逾時，無法啟動。
 - **改走 TCP：** 可以啟動，但流量改走 MGMT 網路，每台約 970 Mb/s 就跑滿，速度慢到無法使用。
@@ -623,9 +628,10 @@ ibv_modify_qp ... 10.100.13.3 → 10.100.24.2 Connection timed out
 ```
  
 改用 TP=4 + `NCCL_ALGO=Ring` 後就成功了：四台都加入，環上每個節點只需要跟左右鄰居傳資料，剛好符合實體接線。**在無交換器的四台環上，要嘛四台一起用，要嘛只用相鄰的兩台（TP=2），不能任選三台。**
-
-###  反例2：四台已經接好了也可以跑TP4 但同時想展示 PP=3 ？
-透過手動的手法讓三台任二點有辦法直連？透過MGMT,此時MGMT是接1G Base-T , 這種方式光是啟動LLM速度會會等待超久，直接視同失敗放棄。
+ 
+#### 反例 2：四台已經接好環，還想同時展示 PP=3？
+ 
+想讓三台之間任兩台都能通訊，唯一的路是讓 NCCL 改走 MGMT。但 MGMT 接的是 1G 交換器，光是啟動模型就要等非常久，實際上無法使用，所以放棄。
  
 ### 5.7 成果：兩個大模型
  
@@ -755,12 +761,13 @@ ip -br a | grep -E 'enp1s0|enP2p1s0'   # 確認四個介面 UP 且 IP 正確
  
 ### C. NCCL 測試指令（示意，依環境調整）
  
-四台 all_reduce，rank 順序照實體環排列 在GB10-3上執行：
+四台 all_reduce，rank 順序照實體環排列，在 GB10-3 上執行：
  
 ```bash
-mpirun -np 4 -H gb10-3,gb10-1,gb10-2,gb10-4 \
-  -x NCCL_SOCKET_IFNAME=enP7s7 \
+mpirun -np 4 -H gb10-3:1,gb10-1:1,gb10-2:1,gb10-4:1 \
+  -x NCCL_SOCKET_IFNAME=enP7s7 -x OMPI_MCA_btl_tcp_if_include=enP7s7 \
   -x NCCL_IB_HCA=rocep1s0f0,roceP2p1s0f0,rocep1s0f1,roceP2p1s0f1 \
+  -x NCCL_IB_MERGE_NICS=0 -x NCCL_NET_PLUGIN=none -x NCCL_IB_SUBNET_AWARE_ROUTING=1 \
   -x NCCL_ALGO=Ring -x NCCL_PROTO=^LL128 \
   ~/nccl-tests/build/all_reduce_perf -b 8 -e 512M -f 2 -g 1
 ```
@@ -792,6 +799,7 @@ NCCL_PROTO=^LL128
 | 第四台出現供電不足警告 | 韌體版本較舊 | DGX Dashboard 更新到與其他節點相同版本 |
 | 複製的模型資料夾大小只有幾 GB | Hugging Face 快取是 symlink | 用 `du -sL` 查大小、`rsync -L` 複製 |
 | 叢集啟動時 CPU 溫度到 90°C 以上 | 四台同機櫃滿載 | 加強機櫃通風、保留前後進出風空間 |
+ 
  
  
  
