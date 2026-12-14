@@ -676,6 +676,7 @@ ibv_modify_qp ... 10.100.13.3 → 10.100.24.2 Connection timed out
 四台叢集跑起來之後，最常要確認的是：四台是不是都在工作、記憶體還剩多少、環上的流量和溫度正不正常。我們在 head node 放了一個簡單的 dashboard，一個頁面就能看完整個叢集。
  
 ![GB10-Cluster 監控 dashboard](images/dashboard-4node.png)
+![GB10-Cluster 監控 dashboard](images/dashboard-4node-ds.png)
  
 **架構**
  
@@ -839,5 +840,21 @@ NCCL_PROTO=^LL128
  
  
  
- 
- 
+ ### 機櫃成本估算
+10 inch 12U RACK LAYOUT 
+![GB10-Cluster RACK LAYOUT](images/rack-12u-layout.svg) 
+
+
+| 項目 | 規格 | 數量 | 原幣金額 | 新台幣 | 備註 |
+| --- | --- | --- | --- | --- | --- |
+| 10 吋 12U 機櫃 | 621 + 164 RMB | 1 | RMB 785 | 約 NT$3,907 | 層板配件PDU等等等 |
+| 上蓋板、前蓋板 | 壓克力 25 × 25 cm | 3 片＋配件 | — | NT$568 | 含壓克力配件 |
+| 網路線 | 50 cm | 4 條 | — | NT$288 | 每條約 NT$72 |
+| HDMI 欺騙器 | — | 4 個 | — | 待填 | 不接螢幕時模擬顯示器 |
+| 進氣風扇＋調速器 | — | 風扇 3 個＋調速器 1 個 | — | NT$287 |改裝吸還沒計材料 |
+| 風扇 | InWin好朋友贊助 EGO AE120 | 1 | — | NT$0 | InWin 贊助 |
+| MGMT 交換器 | MikroTik RB260GS | 1 台 | — | NT$0 | 用了很多年的舊品沿用 |
+| **合計** | | | | **約 NT$5,050＋HDMI 欺騙器** | 不含 GB10 主機與 QSFP 線材 |
+
+機櫃要等好層板配件。。。。。。。。。以免不夠還要下單
+前蓋板可以3D列印 , 但我成本考量手搓出來。
