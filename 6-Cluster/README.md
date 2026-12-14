@@ -1,10 +1,10 @@
 # AI 應用_【6集群與網路】GB10 從一台到四台：雙機、三機環形、四機無交換器環狀叢集實作
  
-Dec 14, 2026 · @Install-Safe
+Dec 14, 2026 · @Install-Safe 大叔裝機安
+ ![GB10](images/all-gb10.png)
+GB10（NVIDIA Spark GB10生態系產品）上市至今已經一年多，現在沒有降價反而價格漲了一倍!這一年大家拿它做的事，大多一台就能完成：用 Ollama 加 Open WebUI 架一個本地自己的類 ChatGPT、用 ComfyUI 生圖、在 VS Code 裡讓 AI 幫忙寫程式、AI Agent。這些在本系列前面的篇章都寫過了。
  
-GB10（NVIDIA Spark GB10生態系產品）上市至今已經一年多，現在沒有降價反而價格漲了一倍。這一年大家拿它做的事，大多一台就能完成：用 Ollama 加 Open WebUI 架一個本地自己的類 ChatGPT、用 ComfyUI 生圖、在 VS Code 裡讓 AI 幫忙寫程式、AI Agent。這些在本系列前面的篇章都寫過了。
- 
-一台用熟了，下一個問題自然是：**手上有兩台、三台、四台的時候，還能做什麼？** 答案就在機器背後那兩個 200G QSFP 埠。不用交換器，幾台直接串起來，128 GB 就變成 256、384、512 GB，可以跑一台放不下的 400B 等級大模型、處理 1M tokens 的超長文件，變成整個團隊共用的 AI 服務。
+一台用熟了，下一個問題自然是：**手上有兩台、三台、四台的時候，還能做什麼？** 答案就在機器背後那兩個 200G QSFP 埠。可以不用交換器，幾台直接串起來，128 GB 就變成 256、384、512 GB，可以跑一台放不下的 400B 等級大模型、處理 1M tokens 的超長文件，變成整個團隊共用的 AI 服務。
  
 這篇就是我們從一台一路加到四台的完整紀錄。
  
@@ -17,25 +17,23 @@ GB10（NVIDIA Spark GB10生態系產品）上市至今已經一年多，現在�
 | 一台 | 128 GB | Qwen4-35B-A3B（FP8）；單人約 36 tok/s，64 人總吞吐 247 tok/s | 個人、小團隊日常使用、開發測試 |
 | 兩台 | 256 GB | 一台放不下的模型（TP=2），例如 Qwen3.8-Flash-Next；或一台跑 LLM、一台跑 ComfyUI | 想跑更大的模型，或要同時跑 LLM 和生圖 |
 | 三台 | 384 GB | Qwen3.5-397B（int4，PP=3） | 想跑 400B 等級的模型 |
-| 四台 | 512 GB | Qwen3.5-397B（TP=4，單人約 41–44 tok/s）、DeepSeek V4.1 Flash（1M 上下文） | 10-20 人團隊共用大模型、超長文件與大型程式碼庫 |
+| 四台 | 512 GB | Qwen3.5-397B（TP=4，單人約 41–44 tok/s）、DeepSeek V4.1 Flash（1M 上下文） | 小型團隊共用大模型、超長文件與大型程式碼庫 |
  
-四台不接交換器、用 QSFP 線接成環狀，就能用 TP=4 跑 397B 等級的模型和 1M 上下文，這是本文最後要完成的成果。
+四台不接交換器、用 QSFP 線接成環狀，就能用 TP=4 跑 300~500B 等級的模型和 1M 上下文，這是本文最後要完成的成果。
  
 ### 加機器是為了跑更大的模型，不是為了更快
  
-先講結論，避免期待落差：**多台 GB10 換來的是「跑得動」，不是「跑得快」。** 我們實測同樣的多人併發條件（輸入 1024、輸出 256 tokens）：
+先講結論，避免期待落差：**多台 GB10 換來的是「跑得動」，不一定是「跑得快」。** 我們實測同樣的多人併發條件（輸入 1024、輸出 256 tokens）：
  
 | 配置 | 模型 | 單人速度 | 64 人同時的總吞吐量 |
 | --- | --- | --- | --- |
 | 一台 | Qwen4-35B-A3B（FP8） | 約 36 tok/s | 247 tok/s |
 | 四台 TP=4 | Qwen3.5-397B（int4） | 約 36–44 tok/s | 227 tok/s |
- 
-
- 
+  
 四台的總吞吐量和一台差不多，但四台跑的是十倍以上大的模型。所以選台數的問題應該是：**你需要多大的模型、多長的上下文？** 而不是「要多快」。
  
 本文是 GB10 Playbook 第 6 類「集群與網路」的合併長文，涵蓋原本規劃的 6a 雙機叢集、6b NCCL 多機通訊、6c 三機環形與四機叢集。每個階段用同樣的順序說明：**接線 → 設定 → 能跑什麼 → 實測 → 踩雷**，讀者可以直接跳到自己的台數。
-
+ 
 以下是各台GB10的作業系統軟體驅動韌體在系統上的狀態 
 | 項目 | 內容 |
 | --- | --- |
@@ -49,15 +47,31 @@ GB10（NVIDIA Spark GB10生態系產品）上市至今已經一年多，現在�
  
 參考文件：
  
-- [Connect Two Sparks](https://build.nvidia.com/spark/connect-two-sparks)
-- [NCCL for Two Sparks](https://build.nvidia.com/spark/nccl/stacked-sparks)
-- [Serve LLMs with vLLM：Multi-node](https://build.nvidia.com/spark/vllm/multi-node)
-- [eugr/spark-vllm-docker](https://github.com/eugr/spark-vllm-docker)
+**NVIDIA DGX Spark 官方 playbook**
+ 
+- [Connect Two Sparks](https://build.nvidia.com/spark/connect-two-sparks)：兩台直連
+- [Connect Three Sparks in a Ring](https://build.nvidia.com/spark/connect-three-sparks/three-sparks-ring)：三台環狀（含 netplan 設定）
+- [NCCL for Two Sparks](https://build.nvidia.com/spark/nccl/stacked-sparks)：兩台 NCCL 安裝與測試
+- [NCCL for Multiple Sparks](https://build.nvidia.com/spark/nccl/three-sparks)：三、四台 NCCL 安裝與測試，含環狀用的 NCCL 環境變數
+- [Serve LLMs with vLLM：Multi-node](https://build.nvidia.com/spark/vllm/multi-node)：多台 vLLM
+- [NVIDIA/dgx-spark-playbooks](https://github.com/NVIDIA/dgx-spark-playbooks)：上述 playbook 的原始檔與腳本，含 `multi-sparks-through-switch`（接交換器）
+- [DGX Spark Hardware Overview](https://docs.nvidia.com/dgx/dgx-spark/hardware.html)：硬體規格與背面接口
+ 
+**NCCL**
+ 
+- [NCCL User Guide：Overview](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/overview.html)：NCCL 是什麼、支援哪些通訊動作
+- [NCCL Environment Variables](https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/env.html)：`NCCL_ALGO`、`NCCL_PROTO`、`NCCL_IB_HCA` 等參數說明
+- [NVIDIA/nccl-tests](https://github.com/NVIDIA/nccl-tests)：測試工具；[PERFORMANCE.md](https://github.com/NVIDIA/nccl-tests/blob/master/doc/PERFORMANCE.md) 說明 algbw 與 busbw
+- [NVIDIA 開發者論壇：6 台 DGX Spark 環狀，非相鄰節點 NCCL 失敗](https://forums.developer.nvidia.com/t/6-node-dgx-spark-ring-topology-nccl-fails-on-non-adjacent-node-pairs-routed-rdma/377435)：與本文 5.6 節相同的問題
+ 
+**社群工具與本專案**
+ 
+- [eugr/spark-vllm-docker](https://github.com/eugr/spark-vllm-docker)：本文四台 TP=4 使用的 vLLM 啟動工具
 - 本專案 [0b-DAC Cable Network NIC Basic](../0b-DAC%20Cable%20Network%20NIC%20Basic/README.md)、[3f 兩台 vLLM](../3f-vLLM-2GB10/TWO-GB10-vLLM.md)
  
 ## 目錄
  
-0. [先懂兩個名詞：TP 與 PP](#0-先懂兩個名詞tp-與-pp)
+0. [先懂三個名詞：TP、PP 與 NCCL](#0-先懂三個名詞tppp-與-nccl)
 1. [準備知識：GB10 的網路介面與 IP 規劃](#1-準備知識gb10-的網路介面與-ip-規劃)
 2. [一台：基準線](#2-一台基準線)
 3. [兩台：QSFP 直連與 NVIDIA Sync](#3-兩台qsfp-直連與-nvidia-sync)
@@ -69,7 +83,7 @@ GB10（NVIDIA Spark GB10生態系產品）上市至今已經一年多，現在�
  
 ---
  
-## 0. 先懂兩個名詞：TP 與 PP
+## 0. 先懂三個名詞：TP、PP 與 NCCL
  
 一個模型一台放不下時，vLLM 有兩種方法把它分到多台：**TP 把每一層切開、大家一起算；PP 把層數分段、接力算。** 選哪一種，決定了要幾台、對網路的要求，以及能不能在無交換器的互連閉環上跑。後面每一章的選擇都從這裡來。
  
@@ -97,8 +111,8 @@ GB10（NVIDIA Spark GB10生態系產品）上市至今已經一年多，現在�
 | 台數限制 | 通常要整除 head 數（3 台常不行） | 幾乎沒有 |
 | 對網路的要求 | 高 | 低 |
 | 在四台無交換器環上 | 可以（NCCL Ring 只跟相鄰節點通訊） | 任選三台跑 PP=3 會失敗（5.6 節） |
-
-
+ 
+ 
  
 ### 本文各階段的選擇
  
@@ -110,12 +124,72 @@ GB10（NVIDIA Spark GB10生態系產品）上市至今已經一年多，現在�
  
 TP 和 PP 也可以混用，例如 TP=2 × PP=2，本文未實測。
  
+### NCCL：多台之間搬資料的那一層
+ 
+模型切到多台之後，真正負責在機器之間傳資料的是 **NCCL**（NVIDIA Collective Communications Library，唸作 Nickel）。TP 每一層的同步、PP 段與段的交接，都是 vLLM 呼叫 NCCL 完成的。所以叢集能不能跑、跑多快，很大一部分取決於 NCCL 有沒有設定對。
+ 
+**它提供的通訊動作**
+ 
+| 動作 | 做什麼 | 誰會用到 |
+| --- | --- | --- |
+| all_reduce | 每台各有一份部分結果，加總後每台都拿到完整結果 | TP 每一層 |
+| reduce_scatter、all_gather | 加總後分散回各台；把各台的片段收集成完整資料 | TP，以及 Ring 演算法內部 |
+| broadcast | 一台的資料發給所有台 | 啟動時同步資料 |
+| send / recv（點對點） | 一台傳給下一台 | PP 段與段交接 |
+ 
+**跨機時走哪條路**
+ 
+NCCL 支援 PCIe、NVLink、InfiniBand Verbs、IP socket 等多種連線方式，會依硬體自動挑選。GB10 跨機時走 ConnectX-7 的 RoCE（RDMA over Converged Ethernet，以 IB Verbs 介面使用），也就是 QSFP 線。找不到可用的 RDMA 裝置時，NCCL 會退回 IP socket（一般 TCP），速度就會差很多，5.6 節的 TCP 案例就是這種情況。
+ 
+**啟動時的三個步驟**
+ 
+1. **握手：** 每台（每個 rank）先用一般 TCP 互相交換連線資訊，走的是 `NCCL_SOCKET_IFNAME` 指定的介面，本文是 MGMT 的 `enP7s7`。
+2. **建立 RDMA 連線：** 依 `NCCL_IB_HCA` 列出的 RDMA 裝置（每台四個 `roce*`）和需要通訊的節點建立連線，之後的資料都走 QSFP。
+3. **選演算法與協定，開始傳資料。**
+ 
+所以 MGMT 網路只負責握手，真正的資料走 QSFP。第 2 步只要有一組需要的連線建不起來，NCCL 就無法啟動，這正是環上對角節點不通時 PP=3 失敗的原因。
+ 
+**Ring 演算法：為什麼適合無交換器的環**
+ 
+以四台 all_reduce 為例，NCCL 把資料切成 4 塊，每台只傳給下一個鄰居、只從上一個鄰居收：
+ 
+1. 先沿著環轉 3 輪，每轉一輪就把收到的那一塊加上自己的部分；轉完後，每台各握有一塊「全部加總好」的結果（reduce_scatter）。
+2. 再沿著環轉 3 輪，把加總好的結果傳給大家；轉完後，每台都有完整結果（all_gather）。
+ 
+整個過程每台只跟左右兩個鄰居講話，剛好對上折疊環的實體接線。所以我們用 `NCCL_ALGO=Ring` 固定只用 Ring 演算法，避免 NCCL 自動選到其他演算法時需要和沒有直連的節點通訊。
+ 
+**協定（protocol）**
+ 
+NCCL 有 Simple、LL、LL128 三種傳輸協定，分別適合不同大小的訊息，預設全部開啟、由 NCCL 自動挑選。NCCL 文件建議只有懷疑某個協定有問題時才手動關閉。本文實測 LL128 在 GB10 環上處理中型訊息特別慢，所以用 `NCCL_PROTO=^LL128` 把它排除（5.5 節）。
+ 
+**怎麼看 nccl-tests 的數字**
+ 
+nccl-tests 會報兩種頻寬：
+ 
+- **algbw：** 資料量 ÷ 花費的時間。
+- **busbw：** 換算成每條連線實際承受的頻寬。all_reduce 的換算方式是 busbw = algbw × 2(n−1)/n，n 是台數。
+ 
+busbw 不受台數影響，可以直接拿來跟 ib_write_bw 測到的線路速度比較。本文說的「約 22 GB/s」指的都是 busbw。
+ 
+**本文用到的 NCCL 環境變數**
+ 
+| 變數 | 本文的值 | 作用 |
+| --- | --- | --- |
+| `NCCL_SOCKET_IFNAME` | `enP7s7` | 握手走哪個網路介面（MGMT） |
+| `NCCL_IB_HCA` | `rocep1s0f0,roceP2p1s0f0,rocep1s0f1,roceP2p1s0f1` | 資料走哪些 RDMA 裝置。四個都列出，兩個 PCIe 半邊才會都用到 |
+| `NCCL_IB_MERGE_NICS` | `0` | 不把雙埠網卡合併成一個邏輯裝置（預設為 1，會合併）。環上兩個埠各接不同鄰居，要分開 |
+| `NCCL_IB_SUBNET_AWARE_ROUTING` | `1` | NVIDIA DGX Spark 多台 NCCL playbook 使用的設定，讓 NCCL 依子網對應到正確的直連網卡（NCCL 通用文件未列出） |
+| `NCCL_NET_PLUGIN` | `none` | 不載入外部網路外掛，使用 NCCL 內建的 IB／RoCE 傳輸 |
+| `NCCL_ALGO` | `Ring` | 只用 Ring 演算法 |
+| `NCCL_PROTO` | `^LL128` | 排除 LL128 協定 |
+| `NCCL_DEBUG` | `INFO`（排錯時） | 印出詳細 log，可以確認用了哪些網卡、是否走 RDMA |
+ 
 ---
  
 ## 1. 準備知識：GB10 的網路介面與 IP 規劃
  
 每台 GB10 有兩個 QSFP port，但作業系統會看到四個網路介面。叢集的接線、IP 規劃和 NCCL 設定都建立在這個事實上，所以先講清楚。（DAC 線材規格請參考 0b 篇，本文不重複。）
-
+ 
 ![GB10 從一台到四台：背面接線](images/cluster-4-1.png)
 ![GB10 從一台到四台：背面接線](images/cluster-4-2.png)
  
@@ -209,7 +283,7 @@ NVIDIA Sync 的 Cluster Assistant 支援 2–4 台 GB10 透過 ConnectX-7 組成
  
 ### 驗證：NCCL 第一次登場
  
-NCCL 是 NVIDIA 的多 GPU 通訊函式庫，vLLM 跨機器時就是靠它傳資料。叢集建好後，先用 nccl-tests 的 `sendrecv_perf` 量兩台之間的實際頻寬，確認 RDMA 真的有走 QSFP，而不是退回 MGMT 網路。
+NCCL 的運作原理見第 0 章。叢集建好後，先用 nccl-tests 的 `sendrecv_perf` 量兩台之間的實際頻寬，確認 RDMA 真的有走 QSFP，而不是退回 MGMT 網路。
  
 實測結果（訊息大小 4 GB）：
  
@@ -564,4 +638,5 @@ NCCL_PROTO=^LL128
 | 第四台出現供電不足警告 | 韌體版本較舊 | DGX Dashboard 更新到與其他節點相同版本 |
 | 複製的模型資料夾大小只有幾 GB | Hugging Face 快取是 symlink | 用 `du -sL` 查大小、`rsync -L` 複製 |
 | 叢集啟動時 CPU 溫度到 90°C 以上 | 四台同機櫃滿載 | 加強機櫃通風、保留前後進出風空間 |
+ 
  
