@@ -30,7 +30,7 @@ GB10（NVIDIA Spark GB10生態系產品）上市至今已經一年多，現在�
 | 一台 | Qwen4-35B-A3B（FP8） | 約 36 tok/s | 247 tok/s |
 | 四台 TP=4 | Qwen3.5-397B（int4） | 約 36–44 tok/s | 227 tok/s |
  
-![GB10 從一台到四台：背面接線](images/cluster-4-1.png)
+
  
 四台的總吞吐量和一台差不多，但四台跑的是十倍以上大的模型。所以選台數的問題應該是：**你需要多大的模型、多長的上下文？** 而不是「要多快」。
  
@@ -115,8 +115,9 @@ TP 和 PP 也可以混用，例如 TP=2 × PP=2，本文未實測。
 ## 1. 準備知識：GB10 的網路介面與 IP 規劃
  
 每台 GB10 有兩個 QSFP port，但作業系統會看到四個網路介面。叢集的接線、IP 規劃和 NCCL 設定都建立在這個事實上，所以先講清楚。（DAC 線材規格請參考 0b 篇，本文不重複。）
- 
-![GB10 背面埠位](images/gb10-1node-rear-ports.svg)
+
+![GB10 從一台到四台：背面接線](images/cluster-4-1.png)
+![GB10 從一台到四台：背面接線](images/cluster-4-2.png)
  
 ### 一個 port，兩個 PCIe 半邊
  
