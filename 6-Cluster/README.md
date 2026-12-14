@@ -9,7 +9,7 @@ GB10（NVIDIA Spark GB10生態系產品）上市至今已經一年多，現在�
 這篇就是我們從一台一路加到四台的完整紀錄。
  
 ## 前言：一台到四台，各能做到什麼
-
+ 
 ![GB10](images/cluster-intro-apply.png) 
  
 先看每多一台能做到什麼程度：
@@ -22,7 +22,7 @@ GB10（NVIDIA Spark GB10生態系產品）上市至今已經一年多，現在�
 | 四台 | 512 GB | Qwen3.5-397B（TP=4，單人約 41–44 tok/s）、DeepSeek V4.1 Flash（1M 上下文） | 小型團隊共用大模型、超長文件與大型程式碼庫 |
  
 四台不接交換器、用 QSFP 線接成環狀，就能用 TP=4 跑 300~500B 等級的模型和 1M 上下文，這是本文最後要完成的成果。
-
+ 
 ### 加機器是為了跑更大的模型，不是為了更快
  
 先講結論，避免期待落差：**多台 GB10 換來的是「跑得動」，不一定是「跑得快」。** 我們實測同樣的多人併發條件（輸入 1024、輸出 256 tokens）：
@@ -73,7 +73,7 @@ GB10（NVIDIA Spark GB10生態系產品）上市至今已經一年多，現在�
  
 ## 目錄
  
-0. [先懂三個名詞：TP、PP 與 NCCL](#0-先懂三個名詞tppp-與-nccl)
+0. [先懂四個名詞：TP、PP、NCCL 與 KV cache](#0-先懂四個名詞tpppnccl-與-kv-cache)
 1. [準備知識：GB10 的網路介面與 IP 規劃](#1-準備知識gb10-的網路介面與-ip-規劃)
 2. [一台：基準線](#2-一台基準線)
 3. [兩台：QSFP 直連與 NVIDIA Sync](#3-兩台qsfp-直連與-nvidia-sync)
@@ -85,7 +85,7 @@ GB10（NVIDIA Spark GB10生態系產品）上市至今已經一年多，現在�
  
 ---
  
-## 0. 先懂三個名詞：TP、PP 與 NCCL
+## 0. 先懂四個名詞：TP、PP、NCCL 與 KV cache
  
 一個模型一台放不下時，vLLM 有兩種方法把它分到多台：**TP 把每一層切開、大家一起算；PP 把層數分段、接力算。** 選哪一種，決定了要幾台、對網路的要求，以及能不能在無交換器的互連閉環上跑。後面每一章的選擇都從這裡來。
  
@@ -114,7 +114,7 @@ GB10（NVIDIA Spark GB10生態系產品）上市至今已經一年多，現在�
 | 對網路的要求 | 高 | 低 |
 | 在四台無交換器環上 | 可以（NCCL Ring 只跟相鄰節點通訊） | 任選三台跑 PP=3 會失敗（5.6 節） |
  
- ![GB10](images/cluster-tp-pp.png) 
+ ![GB10-tp-pp](images/cluster-tp-pp.png) 
  
  
 ### 本文各階段的選擇
@@ -128,6 +128,8 @@ GB10（NVIDIA Spark GB10生態系產品）上市至今已經一年多，現在�
 TP 和 PP 也可以混用，例如 TP=2 × PP=2，本文未實測。
  
 ### NCCL：多台之間搬資料的那一層
+
+![GB10-nccl](images/nccl.png) 
  
 模型切到多台之後，真正負責在機器之間傳資料的是 **NCCL**（NVIDIA Collective Communications Library，唸作 Nickel）。TP 每一層的同步、PP 段與段的交接，都是 vLLM 呼叫 NCCL 完成的。所以叢集能不能跑、跑多快，很大一部分取決於 NCCL 有沒有設定對。
  
@@ -187,6 +189,43 @@ busbw 不受台數影響，可以直接拿來跟 ib_write_bw 測到的線路速�
 | `NCCL_PROTO` | `^LL128` | 排除 LL128 協定 |
 | `NCCL_DEBUG` | `INFO`（排錯時） | 印出詳細 log，可以確認用了哪些網卡、是否走 RDMA |
  
+### KV cache：記憶體除了放模型，還要放「對話」
+ 
+模型每產生一個字，都要回頭參考前面所有內容。為了不每次都從頭重算，vLLM 會把前面每個 token 算過的中間結果（Key 和 Value）存起來，這塊記憶體就叫 **KV cache**。對話越長、同時使用的人越多，KV cache 就佔越多記憶體。
+ 
+![KV cache：記憶體放完模型，剩下的才給對話](images/kv-cache-memory.png)
+ 
+**GB10 的記憶體怎麼分**
+ 
+GB10 的 128 GB 是 CPU 和 GPU 共用的統一記憶體，vLLM 啟動時依 `gpu_memory_utilization` 決定拿多少來用：
+ 
+| 用途 | 說明 |
+| --- | --- |
+| 模型權重 | 固定大小，模型越大佔越多 |
+| KV cache | 權重放完之後剩下的空間，決定能放多長的對話、多少人同時用 |
+| 系統與其他程式 | 作業系統、Docker、Open WebUI 等，需要預留 |
+ 
+所以同一台機器，模型越大，留給 KV cache 的空間就越少。一台跑 397B 等級的模型，不只是權重放不下，就算勉強放得下，也沒有空間留給對話。
+ 
+**多台為什麼有幫助**
+ 
+TP=4 時，模型權重切成四份，每台只放 1/4，每台都空出記憶體給 KV cache，KV cache 本身也跟著切到四台。這就是多台換到的東西：**更長的上下文、更多人同時使用，而不是單人更快。**
+ 
+**本文實測**
+ 
+| 模型（TP=4） | 最長上下文（max_model_len） | KV cache 容量 | 等於可以同時放幾段最長對話 |
+| --- | --- | --- | --- |
+| Qwen3.5-397B（int4） | 262,144 tokens | 約 457 萬 tokens | 約 17 段 |
+| DeepSeek V4.1 Flash | 1,048,576 tokens | 約 2,018 萬 tokens | 約 19 段 |
+ 
+兩個模型的 KV cache 容量差了四倍多，原因是不同模型的注意力設計不同，每個 token 要存的 KV 大小差很多。所以「記憶體多大」不能直接換算成「能放多少字」，要看模型。
+ 
+**實際會遇到的三件事**
+ 
+- **上下文上限要自己設：** `max_model_len` 是單一對話的長度上限。我們一開始設 32,768，Open WebUI 對話超過 32K 就出錯；改成 262,144 後解決。設越大，每段對話能用的空間越多，但 KV cache 總量不變，同時能容納的長對話就越少。
+- **同時處理幾個請求，也是在分 KV cache：** DeepSeek 的 `max_num_seqs` 設 2 時單人最快；設 16 時可以多人同時用，但四台記憶體用到 471 / 487 GiB，已經接近上限（5.7 節）。
+- **重複的開頭可以共用：** vLLM 的 prefix caching 會讓相同的開頭（例如固定的系統提示詞）共用同一份 KV cache，不用每個人重算。監控 dashboard 上的「Prefix 命中率」就是在看這件事。
+ 
 ---
  
 ## 1. 準備知識：GB10 的網路介面與 IP 規劃
@@ -194,7 +233,6 @@ busbw 不受台數影響，可以直接拿來跟 ib_write_bw 測到的線路速�
 每台 GB10 有兩個 QSFP port，但作業系統會看到四個網路介面。叢集的接線、IP 規劃和 NCCL 設定都建立在這個事實上，所以先講清楚。（DAC 線材規格請參考 0b 篇，本文不重複。）
  
 ![GB10 從一台到四台：背面接線](images/cluster-4-1.png)
-![GB10 從一台到四台：背面接線](images/cluster-4-2.png)
  
 ### 一個 port，兩個 PCIe 半邊
  
@@ -218,7 +256,7 @@ GB10 內建的 ConnectX-7 以兩個 PCIe 半邊接到系統，每個半邊各對
 | MGMT 管理網路 | enP7s7（RJ45） | SSH、下載模型、Open WebUI、Tailscale | 接家用或辦公室交換器 |
 | QSFP 叢集網路 | 上表四個介面 | 節點之間的 NCCL / RDMA 通訊、模型檔同步 | 每條線約 178 Gb/s |
  
-兩張網路不能混用：MGMT 只有十億位元等級，叢集通訊一旦走到 MGMT 就會慢到無法使用（第 5 章有實際案例）。
+兩張網路不能混用：MGMT 只有1/10G Base-T 等級，叢集通訊一旦走到 MGMT 就會慢到無法使用（第 5 章有實際案例）。
  
 ### QSFP IP 命名規則
  
@@ -229,10 +267,10 @@ GB10 內建的 ConnectX-7 以兩個 PCIe 半邊接到系統，每個半邊各對
 - `<線路>` 用兩端節點編號組成，例如 GB10-1 和 GB10-2 之間的線就是 `12`。
  
 例如 GB10-1 和 GB10-2 之間的線：GB10-1 端是 10.100.12.1 和 10.101.12.1，GB10-2 端是 10.100.12.2 和 10.101.12.2。
- 
 MGMT 則建議改成固定 IP（例如 192.168.1.101–104），並在每台的 `/etc/hosts` 寫入四台的名稱，之後的 SSH、NCCL 指令都可以直接用主機名稱。
  
 ---
+![GB10 從一台到四台：背面接線](images/cluster-4-2.png)
  
 ## 2. 一台：基準線
  
@@ -263,26 +301,32 @@ MGMT 則建議改成固定 IP（例如 192.168.1.101–104），並在每台的 
  
 ## 3. 兩台：QSFP 直連與 NVIDIA Sync
  
-兩台用一條 200G DAC 線直接對接，不需要交換器，實測兩台間 NCCL 頻寬 22–23 GB/s。這是最簡單、也最常見的 GB10 叢集。手動設定 IP、NCCL 驗證與 vLLM TP=2 的完整步驟，請見 [3f 兩台 vLLM](../3f-vLLM-2GB10/TWO-GB10-vLLM.md)。
+兩台用一條 200G DAC 線直接對接，不需要交換器，實測兩台間 NCCL 頻寬 22–23 GB/s。這是最簡單、也最常見的 GB10 叢集。手動設定 IP、NCCL 驗證與 vLLM TP=2 的完整步驟，請見 [3f 兩台 vLLM](../3f-vLLM-2GB10/TWO-GB10-vLLM.md)。當時這篇沒有用 NVIDIA Sync，整個叢集都是手動建立的，用的是 NVIDIA 官方 playbook 的腳本加上社群工具。現在二台或三台GB10可以通過NVIDIA Sync PC端程式更簡單的做設定。
  
 ### 接線
  
 一條 DAC 線，**兩台插同一個埠號**：GB10-1 P1 ↔ GB10-2 P1（或兩台都插 P0）。這是 NVIDIA 文件對兩台直連的接法；「P0 接 P1」是三台以上才用的接法，兩台這樣接可能在 Sync 檢查拓撲時被擋下。
- 
-![兩台接線](images/gb10-2node-wiring.svg)
+ ![二台接線](images/gb10-2node-wiring.png)
  
 之後要擴充到三台時，只要把 GB10-1 那頭從 P1 改插 P0，這條線就直接成為三台的線 A，GB10-2 那頭不用動。
+
  
 ### 設定：用 NVIDIA Sync 建叢集
  
 NVIDIA Sync 的 Cluster Assistant 支援 2–4 台 GB10 透過 ConnectX-7 組成叢集。兩台的情況直接用 Sync 最省事：它會在每台寫入 QSFP 的 netplan 設定（`/etc/netplan/99-nvidia-sync-cluster.yaml`），並設定好節點之間的連線。
+（但如果是四台要用這種模式就必需使用交換器連接200G,需要交換器的相關內容不在本期描述）
  
 建立前先確認兩件事：
  
 1. 兩台的 DGX OS、kernel、驅動和 ConnectX-7 韌體版本一致（DGX Dashboard 可以更新）。
 2. 兩台 MGMT 網路互通，且能用主機名稱互相找到。
- 
-<!-- 圖片待補：images/sync-cluster-2node.jpg（NVIDIA Sync 兩台叢集畫面） -->
+</br>在PC端安裝 NVIDIA Sync並啟動</br>
+![sync](images/sync-0.jpg)
+</br>加入GB10 MGMT IP 可以從Sync程式直連,並且啟動納入Tailscale網路</br>
+![sync](images/sync-1.jpg)
+</br>透過Sync把二台或三台GB10加入到Cluster</br>
+![sync](images/sync-2.jpg)
+</br>以上Sync的設定截圖是位於當時三台Cluster時的設定.(最後做成四台時會將這個設定刪除,手動重建Cluster)
  
 ### 驗證：NCCL 第一次登場
  
@@ -295,7 +339,42 @@ NCCL 的運作原理見第 0 章。叢集建好後，先用 nccl-tests 的 `send
 | MTU 1500 | 22.31 GB/s（約 178 Gb/s） |
 | MTU 9000 | 23.00 GB/s |
  
-約 178 Gb/s 表示兩個 PCIe 半邊都有用到。如果只有約 11 GB/s，通常是 NCCL 只用到其中一個半邊，要檢查 `NCCL_IB_HCA` 是否列出全部 RDMA 裝置。測試指令見附錄。
+約 178 Gb/s 表示兩個 PCIe 半邊都有用到。如果只有約 11 GB/s，通常是 NCCL 只用到其中一個半邊，要檢查 `NCCL_IB_HCA` 是否列出全部 RDMA 裝置。測試指令見以下。
+
+markdown
+### C. NCCL 測試指令
+
+以下指令都在 head node 執行。前提是每台都編好**同一版本**的 nccl-tests，且彼此可以免密碼 SSH。`-H` 後面的 `:1` 代表每台只跑一個 rank。
+
+**編譯 nccl-tests（每台都要做）**
+
+```bash
+sudo apt-get install -y libopenmpi-dev
+git clone -b v2.19.7 https://github.com/NVIDIA/nccl-tests.git ~/nccl-tests
+cd ~/nccl-tests
+make -j MPI=1 MPI_HOME=/usr/lib/aarch64-linux-gnu/openmpi CUDA_HOME=/usr/local/cuda
+# 使用自己編譯的 NCCL 時，再加 NCCL_HOME=$HOME/nccl/build
+```
+
+NVIDIA playbook 把 nccl-tests 固定在 v2.19.7。v2.20.0 之後加入的 GIN 測試會和系統的 OpenMPI 連結失敗。
+
+**兩台：官方腳本（3f 篇的做法）**
+
+```bash
+bash setup.sh 192.168.0.157                                   # 只填對方的管理 IP
+bash launch.sh --topology direct GB10-1—IP GB10-2—IP  # 自己、對方
+```
+
+**兩台：手動測 sendrecv**
+
+```bash
+mpirun -np 2 -H gb10-1:1,gb10-2:1 \
+  -x NCCL_SOCKET_IFNAME=enP7s7 -x OMPI_MCA_btl_tcp_if_include=enP7s7 \
+  -x NCCL_IB_HCA=rocep1s0f0,roceP2p1s0f0,rocep1s0f1,roceP2p1s0f1 \
+  -x NCCL_IB_MERGE_NICS=0 -x NCCL_NET_PLUGIN=none -x NCCL_IB_SUBNET_AWARE_ROUTING=1 \
+  ~/nccl-tests/build/sendrecv_perf -b 1G -e 4G -f 2 -g 1
+```
+當時是配合sparkrun cluster monitor進行TUI的觀察，請見 [3f 兩台 vLLM](../3f-vLLM-2GB10/TWO-GB10-vLLM.md) 
  
 ### 能跑什麼
  
@@ -323,7 +402,7 @@ NCCL 的運作原理見第 0 章。叢集建好後，先用 nccl-tests 的 `send
 | B | GB10-2 P0 ↔ GB10-3 P1 |
 | C | GB10-3 P0 ↔ GB10-1 P1 |
  
-![三台接線](images/gb10-3node-wiring.svg)
+![三台接線](images/gb10-3node-wiring.png)
  
 每台的兩個 port 都用掉了。三台時這個「環」剛好也是全互連：從任何一台出發，另外兩台都是鄰居。
  
@@ -347,7 +426,7 @@ NCCL 的運作原理見第 0 章。叢集建好後，先用 nccl-tests 的 `send
  
 ---
  
-## 5. 四台：無交換器環狀叢集
+## 5. 四台：無交換器環狀叢集（本期聚焦重點）
  
 四台 GB10 不接交換器、用四條 QSFP 線接成環，手動設定網路後，可以用 vLLM TP=4 跑 Qwen3.5-397B 和 DeepSeek V4.1 Flash。實測環上 NCCL 頻寬約 22 GB/s，和兩台直連相同，環狀接法沒有損失頻寬。代價是：只有相鄰的兩台能直接通訊，NVIDIA Sync 也不支援這種接法。
  
@@ -374,11 +453,10 @@ Sync 的 Cluster Assistant 在四台時要求接交換器，不支援四台直�
  
 背面實際接線（從三台升級時，R1、R4 沿用 A、C；R2 是把 B 在 GB10-3 那頭改插到 GB10-4；R3 是新增的線）：
  
-![四台背面接線](images/gb10-4node-wiring.svg)
+![四台背面接線](images/gb10-4node-wiring.png)
  
 換成邏輯拓樸來看，就是一個正方形的環：
  
-![四台折疊環拓樸](images/gb10-4ring-topology.svg)
  
 實線是四條 QSFP 直連；虛線的兩組對角沒有線，這就是第 5.6 節 PP=3 失敗的原因。
  
@@ -482,7 +560,7 @@ ibv_modify_qp ... 10.100.13.3 → 10.100.24.2 Connection timed out
 | 模型大小 | 每台約 212 GB | 475 GiB |
 | 啟動時間 | 約 410 秒 | 約 681 秒 |
 | 最長上下文 | 262,144 tokens | 1,048,576 tokens |
-| KV cache 容量 | 約 457 萬 tokens | 約 2,018 萬 tokens |
+| KV cache 容量（說明見第 0 章） | 約 457 萬 tokens | 約 2,018 萬 tokens |
 | 四台記憶體用量 | 約 452 / 522 GB | 約 471 / 487 GiB |
 | 單人 prefill | 約 2,650 tok/s | — |
 | 單人輸出速度 | 約 41–44 tok/s | 約 26–34 tok/s（依並行設定） |
@@ -641,5 +719,6 @@ NCCL_PROTO=^LL128
 | 第四台出現供電不足警告 | 韌體版本較舊 | DGX Dashboard 更新到與其他節點相同版本 |
 | 複製的模型資料夾大小只有幾 GB | Hugging Face 快取是 symlink | 用 `du -sL` 查大小、`rsync -L` 複製 |
 | 叢集啟動時 CPU 溫度到 90°C 以上 | 四台同機櫃滿載 | 加強機櫃通風、保留前後進出風空間 |
+ 
  
  
