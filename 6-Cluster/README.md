@@ -431,7 +431,7 @@ mpirun -np 2 -H gb10-1:1,gb10-2:1 \
  
 ---
  
-## 5. 四台：無交換器環狀叢集（本期聚焦重點）
+## 5. 四台：無交換器環狀叢集（本期聚焦重點）  
  
 四台 GB10 不接交換器、用四條 QSFP 線接成環，手動設定網路後，可以用 vLLM TP=4 跑 Qwen3.5-397B 和 DeepSeek V4.1 Flash。實測環上 NCCL 頻寬約 22 GB/s，和兩台直連相同，環狀接法沒有損失頻寬。代價是：只有相鄰的兩台能直接通訊，NVIDIA Sync 也不支援這種接法。
  
@@ -478,7 +478,8 @@ Sync 的 Cluster Assistant 在四台時要求接交換器，不支援四台直�
 ![四台折疊環拓樸](images/gb10-4node-wiring.png)
  
 實線是四條 QSFP 直連；虛線的兩組對角沒有線，這就是第 5.6 節 PP=3 失敗的原因。
- 
+
+
  
 ### 5.4 設定步驟
  
@@ -749,6 +750,29 @@ ibv_modify_qp ... 10.100.13.3 → 10.100.24.2 Connection timed out
 - **支援 RoCE：** NCCL 跑 RDMA over Converged Ethernet，交換器需要支援無損傳輸相關功能（如 PFC、ECN）。
 - **線長：** QSFP112 DAC 約 1.5–2 m，交換器和 GB10 最好放在同一個機櫃；距離更遠要改用 AOC 或光模組。
  
+
+NVIDIA Sync 0.162.0-9 版已經改成「Ring using four cables」，也就是說，你手動做的四台無交換器環狀，現在 NVIDIA Sync 的 Cluster Assistant 已經正式支援了。
+> **官方支援更新（NVIDIA Sync 0.162.0-9）**
+> NVIDIA Sync 的 Cluster Assistant 從這個版本開始，已正式支援四台 GB10／DGX Spark 用四條線組成無交換器環狀。早期版本四台必須接交換器，本文的四台環狀當時是手動設定的。
+
+| 台數 | 直接連線（不用交換器） | 使用交換器 |
+|---|---|---|
+| 2 | 一條線對接 | 每台一條線到交換器 |
+| 3 | 三條線組成環狀 | 每台一條線到交換器 |
+| 4 | 四條線組成環狀 | 每台一條線到交換器 |
+| 5–8 | 不支援 | 每台一條線到交換器 |
+
+使用 Cluster Assistant 前要注意：
+
+- 所有節點都要更新到 2026 年 4 月或更新版本的系統軟體，並且先加入 NVIDIA Sync。
+- 直連和交換器不能混用，每條連線只用一條線。
+- 精靈會測試每條連線，速度必須達到 184 Gbit/s 以上才算通過。
+- 它只負責設定 ConnectX-7 網路和節點之間的 SSH 免密碼登入，**不會設定 NCCL、vLLM、Slurm 或 Kubernetes**。這些還是要照本文後面的章節自己設定。
+- 叢集建好之後如果要加節點（例如從三台擴到四台），必須刪掉原本的叢集重新建立。
+
+參考：[NVIDIA Sync — Cluster Assistant](https://docs.nvidia.com/sync/latest/cluster-assistant.html)
+
+
  
 ---
  
